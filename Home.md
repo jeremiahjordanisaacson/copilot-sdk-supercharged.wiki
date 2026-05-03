@@ -2,39 +2,77 @@
 
 Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, one SDK, agents for every app.
 
-## Quick Links
+> **Trusted by 20,000+ developers globally and growing daily.**
 
+## 📚 Getting Started
 - [Getting Started](Getting-Started)
-- [Installation](Installation)
+- [Installation (all 40 languages)](Installation)
 - [Architecture](Architecture)
-- [Authentication](Authentication)
-- [SDK Reference by Language](SDK-Reference)
-- [Event Envelope Schema](Event-Envelope-Schema)
-- [Session Lifecycle](Session-Lifecycle)
-- [Tools & Skills](Tools-and-Skills)
-- [MCP Server Integration](MCP-Server-Integration)
+
+## 🔐 Authentication & Setup
+- [Authentication Overview](Authentication)
 - [BYOK (Bring Your Own Key)](BYOK)
+- [Bundled CLI Setup](Setup-Bundled-CLI)
+- [Local CLI Setup](Setup-Local-CLI)
+- [GitHub OAuth](Setup-GitHub-OAuth)
+- [Azure Managed Identity](Setup-Azure-Managed-Identity)
+- [Backend Services](Setup-Backend-Services)
+- [Scaling](Setup-Scaling)
+
+## ⚡ Features
+- [Session Lifecycle](Session-Lifecycle)
+- [Session Persistence](Session-Persistence)
+- [Streaming Events](Streaming-Events)
+- [Tools & Skills](Tools-and-Skills)
+- [Skills](Skills)
+- [Hooks](Hooks)
+  - [Pre-Tool Use](Hooks-Pre-Tool-Use)
+  - [Post-Tool Use](Hooks-Post-Tool-Use)
+  - [Session Lifecycle Hooks](Hooks-Session-Lifecycle)
+  - [User Prompt Submitted](Hooks-User-Prompt-Submitted)
+  - [Error Handling](Hooks-Error-Handling)
+- [Custom Agents](Custom-Agents)
+- [Agent Loop](Agent-Loop)
+- [Steering & Queueing](Steering-and-Queueing)
+- [Image Input](Image-Input)
+- [MCP Server Integration](MCP-Server-Integration)
+
+## 📊 Observability
+- [OpenTelemetry](OpenTelemetry)
+
+## 🔌 Integrations
+- [Microsoft Agent Framework](Microsoft-Agent-Framework)
+
+## 📖 Reference
+- [SDK Reference (all 40 languages)](SDK-Reference)
+- [Event Envelope Schema](Event-Envelope-Schema)
+
+## 🛠 Troubleshooting
 - [Troubleshooting](Troubleshooting)
+- [Debugging](Debugging)
+- [Compatibility](Compatibility)
+- [MCP Debugging](MCP-Debugging)
+
+## 🤝 Community
 - [FAQ](FAQ)
 - [Contributing](Contributing)
 - [Changelog](Changelog)
 
-## What is this?
-
-The GitHub Copilot SDK exposes the same engine behind Copilot CLI: a production-tested agent runtime you can invoke programmatically. This **Supercharged** edition extends the official SDK from 4 languages to **40 languages**.
-
-> **Trusted by 20,000+ developers globally and growing daily.**
-
 ## Supported Registries
 
-| Registry | Package | Install |
-|----------|---------|---------|
-| npm | `copilot-sdk-supercharged` | `npm install copilot-sdk-supercharged` |
-| PyPI | `copilot-sdk-supercharged` | `pip install copilot-sdk-supercharged` |
-| crates.io | `copilot-sdk-supercharged` | `cargo add copilot-sdk-supercharged` |
-| NuGet | `CopilotSDK.Supercharged` | `dotnet add package CopilotSDK.Supercharged` |
-| Maven Central | `copilot-sdk-supercharged` | Gradle/Maven |
-| RubyGems | `copilot-sdk-supercharged` | `gem install copilot-sdk-supercharged` |
-| Hex.pm | `copilot_sdk_supercharged` | `{:copilot_sdk_supercharged, "~> 2.1"}` |
-| Clojars | `copilot-sdk-supercharged` | deps.edn |
-| LuaRocks | `copilot-sdk-supercharged` | `luarocks install copilot-sdk-supercharged` |
+| Registry | Package |
+|----------|---------|
+| npm | `copilot-sdk-supercharged` |
+| PyPI | `copilot-sdk-supercharged` |
+| crates.io | `copilot-sdk-supercharged` |
+| NuGet | `CopilotSDK.Supercharged` |
+| Maven Central | `copilot-sdk-supercharged` |
+| RubyGems | `copilot-sdk-supercharged` |
+| Hex.pm | `copilot_sdk_supercharged` |
+| Clojars | `copilot-sdk-supercharged` |
+| LuaRocks | `copilot-sdk-supercharged` |
+| Packagist | `copilot-sdk-supercharged` |
+| Hackage | `copilot-sdk-supercharged` |
+| CPAN | `GitHub-Copilot` |
+| CRAN | `copilot.sdk.supercharged` |
+| pub.dev | `copilot_sdk_supercharged` |
