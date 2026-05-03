@@ -76,3 +76,16 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 | CPAN | `GitHub-Copilot` |
 | CRAN | `copilot.sdk.supercharged` |
 | pub.dev | `copilot_sdk_supercharged` |
+
+## 🏗 Advanced
+- [Performance Best Practices](Performance-Best-Practices)
+- [Recipes & Examples](Recipes)
+- [Testing Guide](Testing-Guide)
+- [Migration Guide](Migration-Guide)
+- [Comparison with Official SDK](Comparison-With-Official-SDK)
+
+## 🔒 Security
+- [Security](Security)
+
+## 📘 Reference
+- [Glossary](Glossary)
