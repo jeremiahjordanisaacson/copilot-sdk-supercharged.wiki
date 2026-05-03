@@ -89,3 +89,13 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 
 ## 📘 Reference
 - [Glossary](Glossary)
+
+## 🏢 Production
+- [Error Handling](Error-Handling)
+- [Rate Limiting](Rate-Limiting)
+- [Multi-Tenant Architecture](Multi-Tenant-Architecture)
+- [Deployment Guide](Deployment-Guide)
+- [Webhooks & Event Forwarding](Webhooks-and-Notifications)
+
+## 🧠 Techniques
+- [Prompt Engineering](Prompt-Engineering)
