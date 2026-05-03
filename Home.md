@@ -99,3 +99,6 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 
 ## 🧠 Techniques
 - [Prompt Engineering](Prompt-Engineering)
+
+## 🔗 External
+- [External Resources & Official Docs](External-Resources)
