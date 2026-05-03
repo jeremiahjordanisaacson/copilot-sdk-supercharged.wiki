@@ -102,3 +102,6 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 
 ## External
 - [External Resources & Official Docs](External-Resources)
+
+## Quick Start
+- [Quick Start: All 40 Languages](Quick-Start-All-Languages)

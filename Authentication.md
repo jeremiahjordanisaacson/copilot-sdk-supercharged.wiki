@@ -19,6 +19,8 @@ Pass user tokens from your GitHub OAuth app when creating sessions.
 
 ### 4. Per-Session Auth Tokens
 Scope auth tokens per session for multi-tenant apps:
+> **Node.js / TypeScript** -- `nodejs/src/client.ts`
+
 ```typescript
 const session = await client.createSession({
   authToken: userSpecificToken,
@@ -27,6 +29,8 @@ const session = await client.createSession({
 
 ### 5. BYOK (Bring Your Own Key)
 Use your own API keys from supported LLM providers — no GitHub auth required:
+
+> **Node.js / TypeScript** -- `nodejs/src/client.ts`
 
 ```typescript
 const client = new CopilotClient({
