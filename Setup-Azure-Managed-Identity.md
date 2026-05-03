@@ -205,9 +205,9 @@ See the [DefaultAzureCredential documentation](https://learn.microsoft.com/pytho
 
 | Scenario | Recommendation |
 |----------|----------------|
-| Azure-hosted app with Managed Identity | ✅ Use this pattern |
-| App with existing Azure AD service principal | ✅ Use this pattern |
-| Local development with `az login` | ✅ Use this pattern |
+| Azure-hosted app with Managed Identity |  Use this pattern |
+| App with existing Azure AD service principal |  Use this pattern |
+| Local development with `az login` |  Use this pattern |
 | Non-Azure environment with static API key | Use [standard BYOK](../auth/byok.md) |
 | GitHub Copilot subscription available | Use [GitHub OAuth](./github-oauth.md) |
 

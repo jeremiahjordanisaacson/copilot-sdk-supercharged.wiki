@@ -8,9 +8,9 @@
 | **Package Registries** | 4 (npm, PyPI, Go, NuGet) | **14** |
 | **E2E Test Coverage** | 4 SDKs | **40 SDKs** |
 | **CI Test Workflows** | 4 | **41** (4 base + 37 additional) |
-| **Build Attestations** | ❌ | ✅ (SLSA on all 14 registries) |
-| **CodeQL Scanning** | ✅ | ✅ (7 languages) |
-| **Wiki Documentation** | ❌ | ✅ (34 pages) |
+| **Build Attestations** |  |  (SLSA on all 14 registries) |
+| **CodeQL Scanning** |  |  (7 languages) |
+| **Wiki Documentation** |  |  (34 pages) |
 | **Total Downloads** | N/A (bundled) | **20,000+** |
 
 ## API Compatibility

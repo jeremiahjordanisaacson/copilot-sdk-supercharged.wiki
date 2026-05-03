@@ -44,9 +44,9 @@ sequenceDiagram
 ```mermaid
 flowchart TB
     subgraph Users["Users"]
-        U1["👤 User A<br/>(Org Member)"]
-        U2["👤 User B<br/>(Enterprise)"]
-        U3["👤 User C<br/>(Personal)"]
+        U1[" User A<br/>(Org Member)"]
+        U2[" User B<br/>(Enterprise)"]
+        U3[" User C<br/>(Personal)"]
     end
 
     subgraph App["Your Application"]
@@ -65,7 +65,7 @@ flowchart TB
     OAuth --> TokenStore
     TokenStore --> SDK
     SDK --> RPC
-    RPC --> Copilot["☁️ GitHub Copilot"]
+    RPC --> Copilot[" GitHub Copilot"]
 
     style Users fill:#161b22,stroke:#8b949e,color:#c9d1d9
     style App fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
@@ -322,8 +322,8 @@ flowchart TB
     end
 
     subgraph Users
-        U1["👤 Alice<br/>(Engineering)"]
-        U2["👤 Bob<br/>(Data Science)"]
+        U1[" Alice<br/>(Engineering)"]
+        U2[" Bob<br/>(Data Science)"]
     end
 
     U1 -.->|member| Org1
@@ -384,10 +384,10 @@ const client = new CopilotClient({
 
 | Token Prefix | Source | Works? |
 |-------------|--------|--------|
-| `gho_` | OAuth user access token | ✅ |
-| `ghu_` | GitHub App user access token | ✅ |
-| `github_pat_` | Fine-grained personal access token | ✅ |
-| `ghp_` | Classic personal access token | ❌ (deprecated) |
+| `gho_` | OAuth user access token |  |
+| `ghu_` | GitHub App user access token |  |
+| `github_pat_` | Fine-grained personal access token |  |
+| `ghp_` | Classic personal access token |  (deprecated) |
 
 ## Token Lifecycle
 

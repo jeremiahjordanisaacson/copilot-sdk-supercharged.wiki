@@ -305,7 +305,7 @@ Emitted when the agent begins processing a turn.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `turnId` | `string` | ✅ | Turn identifier (typically a stringified turn number) |
+| `turnId` | `string` |  | Turn identifier (typically a stringified turn number) |
 | `interactionId` | `string` | | CAPI interaction ID for telemetry correlation |
 
 ### `assistant.intent`
@@ -314,7 +314,7 @@ Ephemeral. Short description of what the agent is currently doing, updated as it
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `intent` | `string` | ✅ | Human-readable intent (e.g., "Exploring codebase") |
+| `intent` | `string` |  | Human-readable intent (e.g., "Exploring codebase") |
 
 ### `assistant.reasoning`
 
@@ -322,8 +322,8 @@ Complete extended thinking block from the model. Emitted after reasoning is fini
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `reasoningId` | `string` | ✅ | Unique identifier for this reasoning block |
-| `content` | `string` | ✅ | The complete extended thinking text |
+| `reasoningId` | `string` |  | Unique identifier for this reasoning block |
+| `content` | `string` |  | The complete extended thinking text |
 
 ### `assistant.reasoning_delta`
 
@@ -331,8 +331,8 @@ Ephemeral. Incremental chunk of the model's extended thinking, streamed in real 
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `reasoningId` | `string` | ✅ | Matches the corresponding `assistant.reasoning` event |
-| `deltaContent` | `string` | ✅ | Text chunk to append to reasoning content |
+| `reasoningId` | `string` |  | Matches the corresponding `assistant.reasoning` event |
+| `deltaContent` | `string` |  | Text chunk to append to reasoning content |
 
 ### `assistant.message`
 
@@ -340,8 +340,8 @@ The assistant's complete response for this LLM call. May include tool invocation
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `messageId` | `string` | ✅ | Unique identifier for this message |
-| `content` | `string` | ✅ | The assistant's text response |
+| `messageId` | `string` |  | Unique identifier for this message |
+| `content` | `string` |  | The assistant's text response |
 | `toolRequests` | `ToolRequest[]` | | Tool calls the assistant wants to make (see below) |
 | `reasoningOpaque` | `string` | | Encrypted extended thinking (Anthropic models); session-bound |
 | `reasoningText` | `string` | | Readable reasoning text from extended thinking |
@@ -355,8 +355,8 @@ The assistant's complete response for this LLM call. May include tool invocation
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Unique ID for this tool call |
-| `name` | `string` | ✅ | Tool name (e.g., `"bash"`, `"edit"`, `"grep"`) |
+| `toolCallId` | `string` |  | Unique ID for this tool call |
+| `name` | `string` |  | Tool name (e.g., `"bash"`, `"edit"`, `"grep"`) |
 | `arguments` | `object` | | Parsed arguments for the tool |
 | `type` | `"function" \| "custom"` | | Call type; defaults to `"function"` when absent |
 
@@ -366,8 +366,8 @@ Ephemeral. Incremental chunk of the assistant's text response, streamed in real 
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `messageId` | `string` | ✅ | Matches the corresponding `assistant.message` event |
-| `deltaContent` | `string` | ✅ | Text chunk to append to the message |
+| `messageId` | `string` |  | Matches the corresponding `assistant.message` event |
+| `deltaContent` | `string` |  | Text chunk to append to the message |
 | `parentToolCallId` | `string` | | Set when originating from a sub-agent |
 
 ### `assistant.turn_end`
@@ -376,7 +376,7 @@ Emitted when the agent finishes a turn (all tool executions complete, final resp
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `turnId` | `string` | ✅ | Matches the corresponding `assistant.turn_start` event |
+| `turnId` | `string` |  | Matches the corresponding `assistant.turn_start` event |
 
 ### `assistant.usage`
 
@@ -384,7 +384,7 @@ Ephemeral. Token usage and cost information for an individual API call.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `model` | `string` | ✅ | Model identifier (e.g., `"gpt-4.1"`) |
+| `model` | `string` |  | Model identifier (e.g., `"gpt-4.1"`) |
 | `inputTokens` | `number` | | Input tokens consumed |
 | `outputTokens` | `number` | | Output tokens produced |
 | `cacheReadTokens` | `number` | | Tokens read from prompt cache |
@@ -404,7 +404,7 @@ Ephemeral. Low-level network progress indicator — total bytes received from th
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `totalResponseSizeBytes` | `number` | ✅ | Cumulative bytes received so far |
+| `totalResponseSizeBytes` | `number` |  | Cumulative bytes received so far |
 
 ---
 
@@ -418,8 +418,8 @@ Emitted when a tool begins executing.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Unique identifier for this tool call |
-| `toolName` | `string` | ✅ | Name of the tool (e.g., `"bash"`, `"edit"`, `"grep"`) |
+| `toolCallId` | `string` |  | Unique identifier for this tool call |
+| `toolName` | `string` |  | Name of the tool (e.g., `"bash"`, `"edit"`, `"grep"`) |
 | `arguments` | `object` | | Parsed arguments passed to the tool |
 | `mcpServerName` | `string` | | MCP server name, when the tool is provided by an MCP server |
 | `mcpToolName` | `string` | | Original tool name on the MCP server |
@@ -431,8 +431,8 @@ Ephemeral. Incremental output from a running tool (e.g., streaming bash output).
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Matches the corresponding `tool.execution_start` |
-| `partialOutput` | `string` | ✅ | Incremental output chunk |
+| `toolCallId` | `string` |  | Matches the corresponding `tool.execution_start` |
+| `partialOutput` | `string` |  | Incremental output chunk |
 
 ### `tool.execution_progress`
 
@@ -440,8 +440,8 @@ Ephemeral. Human-readable progress status from a running tool (e.g., MCP server 
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Matches the corresponding `tool.execution_start` |
-| `progressMessage` | `string` | ✅ | Progress status message |
+| `toolCallId` | `string` |  | Matches the corresponding `tool.execution_start` |
+| `progressMessage` | `string` |  | Progress status message |
 
 ### `tool.execution_complete`
 
@@ -449,8 +449,8 @@ Emitted when a tool finishes executing — successfully or with an error.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Matches the corresponding `tool.execution_start` |
-| `success` | `boolean` | ✅ | Whether execution succeeded |
+| `toolCallId` | `string` |  | Matches the corresponding `tool.execution_start` |
+| `success` | `boolean` |  | Whether execution succeeded |
 | `model` | `string` | | Model that generated this tool call |
 | `interactionId` | `string` | | CAPI interaction ID |
 | `isUserRequested` | `boolean` | | `true` when the user explicitly requested this tool call |
@@ -463,7 +463,7 @@ Emitted when a tool finishes executing — successfully or with an error.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `content` | `string` | ✅ | Concise result sent to the LLM (may be truncated for token efficiency) |
+| `content` | `string` |  | Concise result sent to the LLM (may be truncated for token efficiency) |
 | `detailedContent` | `string` | | Full result for display, preserving complete content like diffs |
 | `contents` | `ContentBlock[]` | | Structured content blocks (text, terminal, image, audio, resource) |
 
@@ -473,8 +473,8 @@ Emitted when the user explicitly requests a tool invocation (rather than the mod
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Unique identifier for this tool call |
-| `toolName` | `string` | ✅ | Name of the tool the user wants to invoke |
+| `toolCallId` | `string` |  | Unique identifier for this tool call |
+| `toolName` | `string` |  | Name of the tool the user wants to invoke |
 | `arguments` | `object` | | Arguments for the invocation |
 
 ---
@@ -495,8 +495,8 @@ An error occurred during session processing.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `errorType` | `string` | ✅ | Error category (e.g., `"authentication"`, `"quota"`, `"rate_limit"`) |
-| `message` | `string` | ✅ | Human-readable error message |
+| `errorType` | `string` |  | Error category (e.g., `"authentication"`, `"quota"`, `"rate_limit"`) |
+| `message` | `string` |  | Human-readable error message |
 | `stack` | `string` | | Error stack trace |
 | `statusCode` | `number` | | HTTP status code from the upstream request |
 | `providerCallId` | `string` | | GitHub request tracing ID for server-side log correlation |
@@ -511,7 +511,7 @@ Context window compaction finished.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `success` | `boolean` | ✅ | Whether compaction succeeded |
+| `success` | `boolean` |  | Whether compaction succeeded |
 | `error` | `string` | | Error message if compaction failed |
 | `preCompactionTokens` | `number` | | Tokens before compaction |
 | `postCompactionTokens` | `number` | | Tokens after compaction |
@@ -530,7 +530,7 @@ Ephemeral. The session's auto-generated title was updated.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `title` | `string` | ✅ | New session title |
+| `title` | `string` |  | New session title |
 
 ### `session.context_changed`
 
@@ -538,7 +538,7 @@ The session's working directory or repository context changed.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `cwd` | `string` | ✅ | Current working directory |
+| `cwd` | `string` |  | Current working directory |
 | `gitRoot` | `string` | | Git repository root |
 | `repository` | `string` | | Repository in `"owner/name"` format |
 | `branch` | `string` | | Current git branch |
@@ -549,9 +549,9 @@ Ephemeral. Context window utilization snapshot.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `tokenLimit` | `number` | ✅ | Maximum tokens for the model's context window |
-| `currentTokens` | `number` | ✅ | Current tokens in the context window |
-| `messagesLength` | `number` | ✅ | Current message count in the conversation |
+| `tokenLimit` | `number` |  | Maximum tokens for the model's context window |
+| `currentTokens` | `number` |  | Current tokens in the context window |
+| `messagesLength` | `number` |  | Current message count in the conversation |
 
 ### `session.task_complete`
 
@@ -567,13 +567,13 @@ The session has ended.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `shutdownType` | `"routine" \| "error"` | ✅ | Normal shutdown or crash |
+| `shutdownType` | `"routine" \| "error"` |  | Normal shutdown or crash |
 | `errorReason` | `string` | | Error description when `shutdownType` is `"error"` |
-| `totalPremiumRequests` | `number` | ✅ | Total premium API requests used |
-| `totalApiDurationMs` | `number` | ✅ | Cumulative API call time in milliseconds |
-| `sessionStartTime` | `number` | ✅ | Unix timestamp (ms) when the session started |
-| `codeChanges` | `{ linesAdded, linesRemoved, filesModified }` | ✅ | Aggregate code change metrics |
-| `modelMetrics` | `Record<string, ModelMetric>` | ✅ | Per-model usage breakdown |
+| `totalPremiumRequests` | `number` |  | Total premium API requests used |
+| `totalApiDurationMs` | `number` |  | Cumulative API call time in milliseconds |
+| `sessionStartTime` | `number` |  | Unix timestamp (ms) when the session started |
+| `codeChanges` | `{ linesAdded, linesRemoved, filesModified }` |  | Aggregate code change metrics |
+| `modelMetrics` | `Record<string, ModelMetric>` |  | Per-model usage breakdown |
 | `currentModel` | `string` | | Model selected at shutdown time |
 
 ---
@@ -588,8 +588,8 @@ Ephemeral. The agent needs permission to perform an action (run a command, write
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Use this to respond via `session.respondToPermission()` |
-| `permissionRequest` | `PermissionRequest` | ✅ | Details of the permission being requested |
+| `requestId` | `string` |  | Use this to respond via `session.respondToPermission()` |
+| `permissionRequest` | `PermissionRequest` |  | Details of the permission being requested |
 
 The `permissionRequest` is a discriminated union on `kind`:
 
@@ -611,8 +611,8 @@ Ephemeral. A permission request was resolved.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Matches the corresponding `permission.requested` |
-| `result.kind` | `string` | ✅ | One of: `"approved"`, `"denied-by-rules"`, `"denied-interactively-by-user"`, `"denied-no-approval-rule-and-could-not-request-from-user"`, `"denied-by-content-exclusion-policy"` |
+| `requestId` | `string` |  | Matches the corresponding `permission.requested` |
+| `result.kind` | `string` |  | One of: `"approved"`, `"denied-by-rules"`, `"denied-interactively-by-user"`, `"denied-no-approval-rule-and-could-not-request-from-user"`, `"denied-by-content-exclusion-policy"` |
 
 ### `user_input.requested`
 
@@ -620,8 +620,8 @@ Ephemeral. The agent is asking the user a question.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Use this to respond via `session.respondToUserInput()` |
-| `question` | `string` | ✅ | The question to present to the user |
+| `requestId` | `string` |  | Use this to respond via `session.respondToUserInput()` |
+| `question` | `string` |  | The question to present to the user |
 | `choices` | `string[]` | | Predefined choices for the user |
 | `allowFreeform` | `boolean` | | Whether free-form text input is allowed |
 
@@ -631,7 +631,7 @@ Ephemeral. A user input request was resolved.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Matches the corresponding `user_input.requested` |
+| `requestId` | `string` |  | Matches the corresponding `user_input.requested` |
 
 ### `elicitation.requested`
 
@@ -639,10 +639,10 @@ Ephemeral. The agent needs structured form input from the user (MCP elicitation 
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Use this to respond via `session.respondToElicitation()` |
-| `message` | `string` | ✅ | Description of what information is needed |
+| `requestId` | `string` |  | Use this to respond via `session.respondToElicitation()` |
+| `message` | `string` |  | Description of what information is needed |
 | `mode` | `"form"` | | Elicitation mode (currently only `"form"`) |
-| `requestedSchema` | `{ type: "object", properties, required? }` | ✅ | JSON Schema describing the form fields |
+| `requestedSchema` | `{ type: "object", properties, required? }` |  | JSON Schema describing the form fields |
 
 ### `elicitation.completed`
 
@@ -650,7 +650,7 @@ Ephemeral. An elicitation request was resolved.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Matches the corresponding `elicitation.requested` |
+| `requestId` | `string` |  | Matches the corresponding `elicitation.requested` |
 
 ---
 
@@ -662,10 +662,10 @@ A custom agent was invoked as a sub-agent.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Parent tool call that spawned this sub-agent |
-| `agentName` | `string` | ✅ | Internal name of the sub-agent |
-| `agentDisplayName` | `string` | ✅ | Human-readable display name |
-| `agentDescription` | `string` | ✅ | Description of what the sub-agent does |
+| `toolCallId` | `string` |  | Parent tool call that spawned this sub-agent |
+| `agentName` | `string` |  | Internal name of the sub-agent |
+| `agentDisplayName` | `string` |  | Human-readable display name |
+| `agentDescription` | `string` |  | Description of what the sub-agent does |
 
 ### `subagent.completed`
 
@@ -673,9 +673,9 @@ A sub-agent finished successfully.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Matches the corresponding `subagent.started` |
-| `agentName` | `string` | ✅ | Internal name |
-| `agentDisplayName` | `string` | ✅ | Display name |
+| `toolCallId` | `string` |  | Matches the corresponding `subagent.started` |
+| `agentName` | `string` |  | Internal name |
+| `agentDisplayName` | `string` |  | Display name |
 
 ### `subagent.failed`
 
@@ -683,10 +683,10 @@ A sub-agent encountered an error.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `toolCallId` | `string` | ✅ | Matches the corresponding `subagent.started` |
-| `agentName` | `string` | ✅ | Internal name |
-| `agentDisplayName` | `string` | ✅ | Display name |
-| `error` | `string` | ✅ | Error message |
+| `toolCallId` | `string` |  | Matches the corresponding `subagent.started` |
+| `agentName` | `string` |  | Internal name |
+| `agentDisplayName` | `string` |  | Display name |
+| `error` | `string` |  | Error message |
 
 ### `subagent.selected`
 
@@ -694,9 +694,9 @@ A custom agent was selected (inferred) to handle the current request.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `agentName` | `string` | ✅ | Internal name of the selected agent |
-| `agentDisplayName` | `string` | ✅ | Display name |
-| `tools` | `string[] \| null` | ✅ | Tool names available to this agent; `null` for all tools |
+| `agentName` | `string` |  | Internal name of the selected agent |
+| `agentDisplayName` | `string` |  | Display name |
+| `tools` | `string[] \| null` |  | Tool names available to this agent; `null` for all tools |
 
 ### `subagent.deselected`
 
@@ -708,9 +708,9 @@ A skill was activated for the current conversation.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `name` | `string` | ✅ | Skill name |
-| `path` | `string` | ✅ | File path to the SKILL.md definition |
-| `content` | `string` | ✅ | Full skill content injected into the conversation |
+| `name` | `string` |  | Skill name |
+| `path` | `string` |  | File path to the SKILL.md definition |
+| `content` | `string` |  | Full skill content injected into the conversation |
 | `allowedTools` | `string[]` | | Tools auto-approved while this skill is active |
 | `pluginName` | `string` | | Plugin the skill originated from |
 | `pluginVersion` | `string` | | Plugin version |
@@ -725,7 +725,7 @@ The current turn was aborted.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `reason` | `string` | ✅ | Why the turn was aborted (e.g., `"user initiated"`) |
+| `reason` | `string` |  | Why the turn was aborted (e.g., `"user initiated"`) |
 
 ### `user.message`
 
@@ -733,7 +733,7 @@ The user sent a message. Recorded for the session timeline.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `content` | `string` | ✅ | The user's message text |
+| `content` | `string` |  | The user's message text |
 | `transformedContent` | `string` | | Transformed version after preprocessing |
 | `attachments` | `Attachment[]` | | File, directory, selection, blob, or GitHub reference attachments |
 | `source` | `string` | | Message source identifier |
@@ -746,8 +746,8 @@ A system or developer prompt was injected into the conversation.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `content` | `string` | ✅ | The prompt text |
-| `role` | `"system" \| "developer"` | ✅ | Message role |
+| `content` | `string` |  | The prompt text |
+| `role` | `"system" \| "developer"` |  | Message role |
 | `name` | `string` | | Source identifier |
 | `metadata` | `{ promptVersion?, variables? }` | | Prompt template metadata |
 
@@ -757,10 +757,10 @@ Ephemeral. The agent wants to invoke an external tool (one provided by the SDK c
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Use this to respond via `session.respondToExternalTool()` |
-| `sessionId` | `string` | ✅ | Session this request belongs to |
-| `toolCallId` | `string` | ✅ | Tool call ID for this invocation |
-| `toolName` | `string` | ✅ | Name of the external tool |
+| `requestId` | `string` |  | Use this to respond via `session.respondToExternalTool()` |
+| `sessionId` | `string` |  | Session this request belongs to |
+| `toolCallId` | `string` |  | Tool call ID for this invocation |
+| `toolName` | `string` |  | Name of the external tool |
 | `arguments` | `object` | | Arguments for the tool |
 
 ### `external_tool.completed`
@@ -769,7 +769,7 @@ Ephemeral. An external tool request was resolved.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Matches the corresponding `external_tool.requested` |
+| `requestId` | `string` |  | Matches the corresponding `external_tool.requested` |
 
 ### `exit_plan_mode.requested`
 
@@ -777,11 +777,11 @@ Ephemeral. The agent has created a plan and wants to exit plan mode.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Use this to respond via `session.respondToExitPlanMode()` |
-| `summary` | `string` | ✅ | Summary of the plan |
-| `planContent` | `string` | ✅ | Full plan file content |
-| `actions` | `string[]` | ✅ | Available user actions (e.g., approve, edit, reject) |
-| `recommendedAction` | `string` | ✅ | Suggested action |
+| `requestId` | `string` |  | Use this to respond via `session.respondToExitPlanMode()` |
+| `summary` | `string` |  | Summary of the plan |
+| `planContent` | `string` |  | Full plan file content |
+| `actions` | `string[]` |  | Available user actions (e.g., approve, edit, reject) |
+| `recommendedAction` | `string` |  | Suggested action |
 
 ### `exit_plan_mode.completed`
 
@@ -789,7 +789,7 @@ Ephemeral. An exit plan mode request was resolved.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Matches the corresponding `exit_plan_mode.requested` |
+| `requestId` | `string` |  | Matches the corresponding `exit_plan_mode.requested` |
 
 ### `command.queued`
 
@@ -797,8 +797,8 @@ Ephemeral. A slash command was queued for execution.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Use this to respond via `session.respondToQueuedCommand()` |
-| `command` | `string` | ✅ | The slash command text (e.g., `/help`, `/clear`) |
+| `requestId` | `string` |  | Use this to respond via `session.respondToQueuedCommand()` |
+| `command` | `string` |  | The slash command text (e.g., `/help`, `/clear`) |
 
 ### `command.completed`
 
@@ -806,7 +806,7 @@ Ephemeral. A queued command was resolved.
 
 | Data Field | Type | Required | Description |
 |------------|------|----------|-------------|
-| `requestId` | `string` | ✅ | Matches the corresponding `command.queued` |
+| `requestId` | `string` |  | Matches the corresponding `command.queued` |
 
 ---
 
@@ -842,34 +842,34 @@ session.idle                  → Ready for next message (ephemeral)
 | Event Type | Ephemeral | Category | Key Data Fields |
 |------------|-----------|----------|-----------------|
 | `assistant.turn_start` | | Assistant | `turnId`, `interactionId?` |
-| `assistant.intent` | ✅ | Assistant | `intent` |
+| `assistant.intent` |  | Assistant | `intent` |
 | `assistant.reasoning` | | Assistant | `reasoningId`, `content` |
-| `assistant.reasoning_delta` | ✅ | Assistant | `reasoningId`, `deltaContent` |
-| `assistant.streaming_delta` | ✅ | Assistant | `totalResponseSizeBytes` |
+| `assistant.reasoning_delta` |  | Assistant | `reasoningId`, `deltaContent` |
+| `assistant.streaming_delta` |  | Assistant | `totalResponseSizeBytes` |
 | `assistant.message` | | Assistant | `messageId`, `content`, `toolRequests?`, `outputTokens?`, `phase?` |
-| `assistant.message_delta` | ✅ | Assistant | `messageId`, `deltaContent`, `parentToolCallId?` |
+| `assistant.message_delta` |  | Assistant | `messageId`, `deltaContent`, `parentToolCallId?` |
 | `assistant.turn_end` | | Assistant | `turnId` |
-| `assistant.usage` | ✅ | Assistant | `model`, `inputTokens?`, `outputTokens?`, `cost?`, `duration?` |
+| `assistant.usage` |  | Assistant | `model`, `inputTokens?`, `outputTokens?`, `cost?`, `duration?` |
 | `tool.user_requested` | | Tool | `toolCallId`, `toolName`, `arguments?` |
 | `tool.execution_start` | | Tool | `toolCallId`, `toolName`, `arguments?`, `mcpServerName?` |
-| `tool.execution_partial_result` | ✅ | Tool | `toolCallId`, `partialOutput` |
-| `tool.execution_progress` | ✅ | Tool | `toolCallId`, `progressMessage` |
+| `tool.execution_partial_result` |  | Tool | `toolCallId`, `partialOutput` |
+| `tool.execution_progress` |  | Tool | `toolCallId`, `progressMessage` |
 | `tool.execution_complete` | | Tool | `toolCallId`, `success`, `result?`, `error?` |
-| `session.idle` | ✅ | Session | `backgroundTasks?` |
+| `session.idle` |  | Session | `backgroundTasks?` |
 | `session.error` | | Session | `errorType`, `message`, `statusCode?` |
 | `session.compaction_start` | | Session | *(empty)* |
 | `session.compaction_complete` | | Session | `success`, `preCompactionTokens?`, `summaryContent?` |
-| `session.title_changed` | ✅ | Session | `title` |
+| `session.title_changed` |  | Session | `title` |
 | `session.context_changed` | | Session | `cwd`, `gitRoot?`, `repository?`, `branch?` |
-| `session.usage_info` | ✅ | Session | `tokenLimit`, `currentTokens`, `messagesLength` |
+| `session.usage_info` |  | Session | `tokenLimit`, `currentTokens`, `messagesLength` |
 | `session.task_complete` | | Session | `summary?` |
 | `session.shutdown` | | Session | `shutdownType`, `codeChanges`, `modelMetrics` |
-| `permission.requested` | ✅ | Permission | `requestId`, `permissionRequest` |
-| `permission.completed` | ✅ | Permission | `requestId`, `result.kind` |
-| `user_input.requested` | ✅ | User Input | `requestId`, `question`, `choices?` |
-| `user_input.completed` | ✅ | User Input | `requestId` |
-| `elicitation.requested` | ✅ | User Input | `requestId`, `message`, `requestedSchema` |
-| `elicitation.completed` | ✅ | User Input | `requestId` |
+| `permission.requested` |  | Permission | `requestId`, `permissionRequest` |
+| `permission.completed` |  | Permission | `requestId`, `result.kind` |
+| `user_input.requested` |  | User Input | `requestId`, `question`, `choices?` |
+| `user_input.completed` |  | User Input | `requestId` |
+| `elicitation.requested` |  | User Input | `requestId`, `message`, `requestedSchema` |
+| `elicitation.completed` |  | User Input | `requestId` |
 | `subagent.started` | | Sub-Agent | `toolCallId`, `agentName`, `agentDisplayName` |
 | `subagent.completed` | | Sub-Agent | `toolCallId`, `agentName`, `agentDisplayName` |
 | `subagent.failed` | | Sub-Agent | `toolCallId`, `agentName`, `error` |
@@ -879,9 +879,9 @@ session.idle                  → Ready for next message (ephemeral)
 | `abort` | | Control | `reason` |
 | `user.message` | | User | `content`, `attachments?`, `agentMode?` |
 | `system.message` | | System | `content`, `role` |
-| `external_tool.requested` | ✅ | External Tool | `requestId`, `toolName`, `arguments?` |
-| `external_tool.completed` | ✅ | External Tool | `requestId` |
-| `command.queued` | ✅ | Command | `requestId`, `command` |
-| `command.completed` | ✅ | Command | `requestId` |
-| `exit_plan_mode.requested` | ✅ | Plan Mode | `requestId`, `summary`, `planContent`, `actions` |
-| `exit_plan_mode.completed` | ✅ | Plan Mode | `requestId` |
+| `external_tool.requested` |  | External Tool | `requestId`, `toolName`, `arguments?` |
+| `external_tool.completed` |  | External Tool | `requestId` |
+| `command.queued` |  | Command | `requestId`, `command` |
+| `command.completed` |  | Command | `requestId` |
+| `exit_plan_mode.requested` |  | Plan Mode | `requestId`, `summary`, `planContent`, `actions` |
+| `exit_plan_mode.completed` |  | Plan Mode | `requestId` |

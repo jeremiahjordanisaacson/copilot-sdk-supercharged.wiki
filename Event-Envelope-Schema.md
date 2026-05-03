@@ -6,13 +6,13 @@ Every session event from the Copilot CLI includes envelope metadata fields along
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string (UUID v4) | ✅ | Unique event identifier |
-| `timestamp` | string (ISO 8601) | ✅ | When the event was created |
-| `type` | string | ✅ | Event type discriminator |
-| `data` | object | ✅ | Typed event payload |
-| `parentId` | string (UUID) \| null | ✅ | ID of preceding event (null for first) |
-| `agentId` | string \| null | ❌ | Sub-agent identifier (absent for root agent) |
-| `ephemeral` | boolean | ❌ | When true, event is transient |
+| `id` | string (UUID v4) |  | Unique event identifier |
+| `timestamp` | string (ISO 8601) |  | When the event was created |
+| `type` | string |  | Event type discriminator |
+| `data` | object |  | Typed event payload |
+| `parentId` | string (UUID) \| null |  | ID of preceding event (null for first) |
+| `agentId` | string \| null |  | Sub-agent identifier (absent for root agent) |
+| `ephemeral` | boolean |  | When true, event is transient |
 
 ## Event Types
 

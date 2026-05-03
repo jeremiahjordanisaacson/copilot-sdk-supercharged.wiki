@@ -18,7 +18,7 @@ flowchart TB
 
     App --> SDK
     SDK --> CLIBin
-    CLIBin -- "API calls" --> Copilot["☁️ GitHub Copilot"]
+    CLIBin -- "API calls" --> Copilot[" GitHub Copilot"]
 
     style Bundle fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
 ```

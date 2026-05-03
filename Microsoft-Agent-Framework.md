@@ -578,12 +578,12 @@ All standard [SessionConfig](../getting-started.md) options are still available 
 
 | SDK Feature | MAF Support |
 |-------------|-------------|
-| Custom tools (`DefineTool` / `AIFunctionFactory`) | ✅ Merged with MAF tools |
-| MCP servers | ✅ Configured on the SDK client |
-| Custom agents / sub-agents | ✅ Available within the Copilot agent |
-| Infinite sessions | ✅ Configured on the SDK client |
-| Model selection | ✅ Overridable per agent or per call |
-| Streaming | ✅ Full delta event support |
+| Custom tools (`DefineTool` / `AIFunctionFactory`) |  Merged with MAF tools |
+| MCP servers |  Configured on the SDK client |
+| Custom agents / sub-agents |  Available within the Copilot agent |
+| Infinite sessions |  Configured on the SDK client |
+| Model selection |  Overridable per agent or per call |
+| Streaming |  Full delta event support |
 
 ## Best Practices
 
@@ -608,13 +608,13 @@ const response = await session.sendAndWait({ prompt: "Explain this code" });
 When building multi-agent workflows, give each agent a specific role with clear instructions. Avoid overlapping responsibilities:
 
 ```typescript
-// ❌ Too vague — overlapping roles
+//  Too vague — overlapping roles
 const agents = [
     { instructions: "Help with code" },
     { instructions: "Assist with programming" },
 ];
 
-// ✅ Focused — clear separation of concerns
+//  Focused — clear separation of concerns
 const agents = [
     { instructions: "Review code for security vulnerabilities. Flag SQL injection, XSS, and auth issues." },
     { instructions: "Optimize code performance. Focus on algorithmic complexity and memory usage." },

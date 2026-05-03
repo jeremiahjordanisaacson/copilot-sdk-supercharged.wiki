@@ -8,7 +8,7 @@ The Copilot SDK communicates with the CLI via JSON-RPC protocol. Features must b
 
 ## Feature Comparison
 
-### ✅ Available in SDK
+###  Available in SDK
 
 | Feature | SDK Method | Notes |
 |---------|------------|-------|
@@ -90,7 +90,7 @@ The Copilot SDK communicates with the CLI via JSON-RPC protocol. Features must b
 | History truncation | `session.rpc.history.truncate()` | Remove events from a point onward |
 | Session forking | `server.rpc.sessions.fork()` | Fork a session at a point in history |
 
-### ❌ Not Available in SDK (CLI-Only)
+###  Not Available in SDK (CLI-Only)
 
 | Feature | CLI Command/Option | Reason |
 |---------|-------------------|--------|

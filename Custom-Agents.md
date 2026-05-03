@@ -9,8 +9,8 @@ Custom agents are lightweight agent definitions you attach to a session. Each ag
 ```mermaid
 flowchart TD
     U[User prompt] --> P[Parent agent]
-    P -->|delegates| S1[🔍 researcher sub-agent]
-    P -->|delegates| S2[✏️ editor sub-agent]
+    P -->|delegates| S1[ researcher sub-agent]
+    P -->|delegates| S2[ editor sub-agent]
     S1 -->|subagent.completed| P
     S2 -->|subagent.completed| P
     P --> R[Final response]
@@ -412,11 +412,11 @@ auto session = client.createSession({
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `name` | `string` | ✅ | Unique identifier for the agent |
+| `name` | `string` |  | Unique identifier for the agent |
 | `displayName` | `string` | | Human-readable name shown in events |
 | `description` | `string` | | What the agent does — helps the runtime select it |
 | `tools` | `string[]` or `null` | | Tool names the agent can use. `null` or omitted = all tools |
-| `prompt` | `string` | ✅ | System prompt for the agent |
+| `prompt` | `string` |  | System prompt for the agent |
 | `mcpServers` | `object` | | MCP server configurations specific to this agent |
 | `infer` | `boolean` | | Whether the runtime can auto-select this agent (default: `true`) |
 | `skills` | `string[]` | | Skill names to preload into the agent's context at startup |
@@ -716,22 +716,22 @@ When a sub-agent runs, the parent session emits lifecycle events. Subscribe to t
 session.on((event) => {
     switch (event.type) {
         case "subagent.started":
-            console.log(`▶ Sub-agent started: ${event.data.agentDisplayName}`);
+            console.log(` Sub-agent started: ${event.data.agentDisplayName}`);
             console.log(`  Description: ${event.data.agentDescription}`);
             console.log(`  Tool call ID: ${event.data.toolCallId}`);
             break;
 
         case "subagent.completed":
-            console.log(`✅ Sub-agent completed: ${event.data.agentDisplayName}`);
+            console.log(` Sub-agent completed: ${event.data.agentDisplayName}`);
             break;
 
         case "subagent.failed":
-            console.log(`❌ Sub-agent failed: ${event.data.agentDisplayName}`);
+            console.log(` Sub-agent failed: ${event.data.agentDisplayName}`);
             console.log(`  Error: ${event.data.error}`);
             break;
 
         case "subagent.selected":
-            console.log(`🎯 Agent selected: ${event.data.agentDisplayName}`);
+            console.log(` Agent selected: ${event.data.agentDisplayName}`);
             console.log(`  Tools: ${event.data.tools?.join(", ") ?? "all"}`);
             break;
 
@@ -754,16 +754,16 @@ const response = await session.sendAndWait({
 ```python
 def handle_event(event):
     if event.type == "subagent.started":
-        print(f"▶ Sub-agent started: {event.data.agent_display_name}")
+        print(f" Sub-agent started: {event.data.agent_display_name}")
         print(f"  Description: {event.data.agent_description}")
     elif event.type == "subagent.completed":
-        print(f"✅ Sub-agent completed: {event.data.agent_display_name}")
+        print(f" Sub-agent completed: {event.data.agent_display_name}")
     elif event.type == "subagent.failed":
-        print(f"❌ Sub-agent failed: {event.data.agent_display_name}")
+        print(f" Sub-agent failed: {event.data.agent_display_name}")
         print(f"  Error: {event.data.error}")
     elif event.type == "subagent.selected":
         tools = event.data.tools or "all"
-        print(f"🎯 Agent selected: {event.data.agent_display_name} (tools: {tools})")
+        print(f" Agent selected: {event.data.agent_display_name} (tools: {tools})")
 
 unsubscribe = session.on(handle_event)
 
@@ -800,15 +800,15 @@ func main() {
 	session.On(func(event copilot.SessionEvent) {
 		switch d := event.Data.(type) {
 		case *copilot.SubagentStartedData:
-			fmt.Printf("▶ Sub-agent started: %s\n", d.AgentDisplayName)
+			fmt.Printf(" Sub-agent started: %s\n", d.AgentDisplayName)
 			fmt.Printf("  Description: %s\n", d.AgentDescription)
 			fmt.Printf("  Tool call ID: %s\n", d.ToolCallID)
 		case *copilot.SubagentCompletedData:
-			fmt.Printf("✅ Sub-agent completed: %s\n", d.AgentDisplayName)
+			fmt.Printf(" Sub-agent completed: %s\n", d.AgentDisplayName)
 		case *copilot.SubagentFailedData:
-			fmt.Printf("❌ Sub-agent failed: %s — %v\n", d.AgentDisplayName, d.Error)
+			fmt.Printf(" Sub-agent failed: %s — %v\n", d.AgentDisplayName, d.Error)
 		case *copilot.SubagentSelectedData:
-			fmt.Printf("🎯 Agent selected: %s\n", d.AgentDisplayName)
+			fmt.Printf(" Agent selected: %s\n", d.AgentDisplayName)
 		}
 	})
 
@@ -824,15 +824,15 @@ func main() {
 session.On(func(event copilot.SessionEvent) {
     switch d := event.Data.(type) {
     case *copilot.SubagentStartedData:
-        fmt.Printf("▶ Sub-agent started: %s\n", d.AgentDisplayName)
+        fmt.Printf(" Sub-agent started: %s\n", d.AgentDisplayName)
         fmt.Printf("  Description: %s\n", d.AgentDescription)
         fmt.Printf("  Tool call ID: %s\n", d.ToolCallID)
     case *copilot.SubagentCompletedData:
-        fmt.Printf("✅ Sub-agent completed: %s\n", d.AgentDisplayName)
+        fmt.Printf(" Sub-agent completed: %s\n", d.AgentDisplayName)
     case *copilot.SubagentFailedData:
-        fmt.Printf("❌ Sub-agent failed: %s — %v\n", d.AgentDisplayName, d.Error)
+        fmt.Printf(" Sub-agent failed: %s — %v\n", d.AgentDisplayName, d.Error)
     case *copilot.SubagentSelectedData:
-        fmt.Printf("🎯 Agent selected: %s\n", d.AgentDisplayName)
+        fmt.Printf(" Agent selected: %s\n", d.AgentDisplayName)
     }
 })
 
@@ -859,18 +859,18 @@ public static class SubAgentEventsExample
             switch (evt)
             {
                 case SubagentStartedEvent started:
-                    Console.WriteLine($"▶ Sub-agent started: {started.Data.AgentDisplayName}");
+                    Console.WriteLine($" Sub-agent started: {started.Data.AgentDisplayName}");
                     Console.WriteLine($"  Description: {started.Data.AgentDescription}");
                     Console.WriteLine($"  Tool call ID: {started.Data.ToolCallId}");
                     break;
                 case SubagentCompletedEvent completed:
-                    Console.WriteLine($"✅ Sub-agent completed: {completed.Data.AgentDisplayName}");
+                    Console.WriteLine($" Sub-agent completed: {completed.Data.AgentDisplayName}");
                     break;
                 case SubagentFailedEvent failed:
-                    Console.WriteLine($"❌ Sub-agent failed: {failed.Data.AgentDisplayName} — {failed.Data.Error}");
+                    Console.WriteLine($" Sub-agent failed: {failed.Data.AgentDisplayName} — {failed.Data.Error}");
                     break;
                 case SubagentSelectedEvent selected:
-                    Console.WriteLine($"🎯 Agent selected: {selected.Data.AgentDisplayName}");
+                    Console.WriteLine($" Agent selected: {selected.Data.AgentDisplayName}");
                     break;
             }
         });
@@ -890,18 +890,18 @@ using var subscription = session.On(evt =>
     switch (evt)
     {
         case SubagentStartedEvent started:
-            Console.WriteLine($"▶ Sub-agent started: {started.Data.AgentDisplayName}");
+            Console.WriteLine($" Sub-agent started: {started.Data.AgentDisplayName}");
             Console.WriteLine($"  Description: {started.Data.AgentDescription}");
             Console.WriteLine($"  Tool call ID: {started.Data.ToolCallId}");
             break;
         case SubagentCompletedEvent completed:
-            Console.WriteLine($"✅ Sub-agent completed: {completed.Data.AgentDisplayName}");
+            Console.WriteLine($" Sub-agent completed: {completed.Data.AgentDisplayName}");
             break;
         case SubagentFailedEvent failed:
-            Console.WriteLine($"❌ Sub-agent failed: {failed.Data.AgentDisplayName} — {failed.Data.Error}");
+            Console.WriteLine($" Sub-agent failed: {failed.Data.AgentDisplayName} — {failed.Data.Error}");
             break;
         case SubagentSelectedEvent selected:
-            Console.WriteLine($"🎯 Agent selected: {selected.Data.AgentDisplayName}");
+            Console.WriteLine($" Agent selected: {selected.Data.AgentDisplayName}");
             break;
     }
 });
@@ -920,16 +920,16 @@ await session.SendAndWaitAsync(new MessageOptions
 ```java
 session.on(event -> {
     if (event instanceof SubagentStartedEvent e) {
-        System.out.println("▶ Sub-agent started: " + e.getData().agentDisplayName());
+        System.out.println(" Sub-agent started: " + e.getData().agentDisplayName());
         System.out.println("  Description: " + e.getData().agentDescription());
         System.out.println("  Tool call ID: " + e.getData().toolCallId());
     } else if (event instanceof SubagentCompletedEvent e) {
-        System.out.println("✅ Sub-agent completed: " + e.getData().agentName());
+        System.out.println(" Sub-agent completed: " + e.getData().agentName());
     } else if (event instanceof SubagentFailedEvent e) {
-        System.out.println("❌ Sub-agent failed: " + e.getData().agentName());
+        System.out.println(" Sub-agent failed: " + e.getData().agentName());
         System.out.println("  Error: " + e.getData().error());
     } else if (event instanceof SubagentSelectedEvent e) {
-        System.out.println("🎯 Agent selected: " + e.getData().agentDisplayName());
+        System.out.println(" Agent selected: " + e.getData().agentDisplayName());
     } else if (event instanceof SubagentDeselectedEvent e) {
         System.out.println("↩ Agent deselected, returning to parent");
     }
@@ -949,18 +949,18 @@ var response = session.sendAndWait(
 session.on(|event| {
     match &event.data {
         SessionEventData::SubagentStarted(d) => {
-            println!("▶ Sub-agent started: {}", d.agent_display_name);
+            println!(" Sub-agent started: {}", d.agent_display_name);
             println!("  Description: {}", d.agent_description);
             println!("  Tool call ID: {}", d.tool_call_id);
         }
         SessionEventData::SubagentCompleted(d) => {
-            println!("✅ Sub-agent completed: {}", d.agent_display_name);
+            println!(" Sub-agent completed: {}", d.agent_display_name);
         }
         SessionEventData::SubagentFailed(d) => {
-            println!("❌ Sub-agent failed: {} - {}", d.agent_display_name, d.error);
+            println!(" Sub-agent failed: {} - {}", d.agent_display_name, d.error);
         }
         SessionEventData::SubagentSelected(d) => {
-            println!("🎯 Agent selected: {}", d.agent_display_name);
+            println!(" Agent selected: {}", d.agent_display_name);
         }
         _ => {}
     }
@@ -981,15 +981,15 @@ let response = session.send_and_wait(&MessageOptions {
 session.on do |event|
   case event.type
   when "subagent.started"
-    puts "▶ Sub-agent started: #{event.data[:agentDisplayName]}"
+    puts " Sub-agent started: #{event.data[:agentDisplayName]}"
     puts "  Description: #{event.data[:agentDescription]}"
   when "subagent.completed"
-    puts "✅ Sub-agent completed: #{event.data[:agentDisplayName]}"
+    puts " Sub-agent completed: #{event.data[:agentDisplayName]}"
   when "subagent.failed"
-    puts "❌ Sub-agent failed: #{event.data[:agentDisplayName]}"
+    puts " Sub-agent failed: #{event.data[:agentDisplayName]}"
     puts "  Error: #{event.data[:error]}"
   when "subagent.selected"
-    puts "🎯 Agent selected: #{event.data[:agentDisplayName]}"
+    puts " Agent selected: #{event.data[:agentDisplayName]}"
   end
 end
 
@@ -1005,18 +1005,18 @@ response = session.send_and_wait(prompt: "Research how authentication works in t
 $session->on(function ($event) {
     switch ($event->type) {
         case 'subagent.started':
-            echo "▶ Sub-agent started: {$event->data->agentDisplayName}\n";
+            echo " Sub-agent started: {$event->data->agentDisplayName}\n";
             echo "  Description: {$event->data->agentDescription}\n";
             break;
         case 'subagent.completed':
-            echo "✅ Sub-agent completed: {$event->data->agentDisplayName}\n";
+            echo " Sub-agent completed: {$event->data->agentDisplayName}\n";
             break;
         case 'subagent.failed':
-            echo "❌ Sub-agent failed: {$event->data->agentDisplayName}\n";
+            echo " Sub-agent failed: {$event->data->agentDisplayName}\n";
             echo "  Error: {$event->data->error}\n";
             break;
         case 'subagent.selected':
-            echo "🎯 Agent selected: {$event->data->agentDisplayName}\n";
+            echo " Agent selected: {$event->data->agentDisplayName}\n";
             break;
     }
 });
@@ -1033,15 +1033,15 @@ $response = $session->sendAndWait(['prompt' => 'Research how authentication work
 session.on { event in
     switch event.type {
     case "subagent.started":
-        print("▶ Sub-agent started: \(event.data.agentDisplayName ?? "")")
+        print(" Sub-agent started: \(event.data.agentDisplayName ?? "")")
         print("  Description: \(event.data.agentDescription ?? "")")
     case "subagent.completed":
-        print("✅ Sub-agent completed: \(event.data.agentDisplayName ?? "")")
+        print(" Sub-agent completed: \(event.data.agentDisplayName ?? "")")
     case "subagent.failed":
-        print("❌ Sub-agent failed: \(event.data.agentDisplayName ?? "")")
+        print(" Sub-agent failed: \(event.data.agentDisplayName ?? "")")
         print("  Error: \(event.data.error ?? "")")
     case "subagent.selected":
-        print("🎯 Agent selected: \(event.data.agentDisplayName ?? "")")
+        print(" Agent selected: \(event.data.agentDisplayName ?? "")")
     default:
         break
     }
@@ -1059,17 +1059,17 @@ let response = try await session.sendAndWait(prompt: "Research how authenticatio
 session.on { event ->
     when (event) {
         is SubagentStartedEvent -> {
-            println("▶ Sub-agent started: ${event.data.agentDisplayName}")
+            println(" Sub-agent started: ${event.data.agentDisplayName}")
             println("  Description: ${event.data.agentDescription}")
         }
         is SubagentCompletedEvent ->
-            println("✅ Sub-agent completed: ${event.data.agentDisplayName}")
+            println(" Sub-agent completed: ${event.data.agentDisplayName}")
         is SubagentFailedEvent -> {
-            println("❌ Sub-agent failed: ${event.data.agentDisplayName}")
+            println(" Sub-agent failed: ${event.data.agentDisplayName}")
             println("  Error: ${event.data.error}")
         }
         is SubagentSelectedEvent ->
-            println("🎯 Agent selected: ${event.data.agentDisplayName}")
+            println(" Agent selected: ${event.data.agentDisplayName}")
     }
 }
 
@@ -1086,15 +1086,15 @@ val response = session.sendAndWait(MessageOptions(
 ```cpp
 session.on([](const SessionEvent& event) {
     if (auto* d = std::get_if<SubagentStartedData>(&event.data)) {
-        std::cout << "▶ Sub-agent started: " << d->agentDisplayName << "\n";
+        std::cout << " Sub-agent started: " << d->agentDisplayName << "\n";
         std::cout << "  Description: " << d->agentDescription << "\n";
     } else if (auto* d = std::get_if<SubagentCompletedData>(&event.data)) {
-        std::cout << "✅ Sub-agent completed: " << d->agentDisplayName << "\n";
+        std::cout << " Sub-agent completed: " << d->agentDisplayName << "\n";
     } else if (auto* d = std::get_if<SubagentFailedData>(&event.data)) {
-        std::cout << "❌ Sub-agent failed: " << d->agentDisplayName << "\n";
+        std::cout << " Sub-agent failed: " << d->agentDisplayName << "\n";
         std::cout << "  Error: " << d->error << "\n";
     } else if (auto* d = std::get_if<SubagentSelectedData>(&event.data)) {
-        std::cout << "🎯 Agent selected: " << d->agentDisplayName << "\n";
+        std::cout << " Agent selected: " << d->agentDisplayName << "\n";
     }
 });
 
@@ -1384,10 +1384,10 @@ customAgents: [
 The runtime uses the `description` to match user intent. Vague descriptions lead to poor delegation:
 
 ```typescript
-// ❌ Too vague — runtime can't distinguish from other agents
+//  Too vague — runtime can't distinguish from other agents
 { description: "Helps with code" }
 
-// ✅ Specific — runtime knows when to delegate
+//  Specific — runtime knows when to delegate
 { description: "Analyzes Python test coverage and identifies untested code paths" }
 ```
 

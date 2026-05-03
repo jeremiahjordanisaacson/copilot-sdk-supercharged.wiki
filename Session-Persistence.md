@@ -8,7 +8,7 @@ When you create a session, the Copilot CLI maintains conversation history, tool 
 
 ```mermaid
 flowchart LR
-    A[🆕 Create] --> B[⚡ Active] --> C[💾 Paused] --> D[🔄 Resume]
+    A[🆕 Create] --> B[ Active] --> C[ Paused] --> D[ Resume]
     D --> B
 ```
 
@@ -136,7 +136,7 @@ flowchart LR
         A1[Client A:<br/>createSession] --> A2[Work...]
     end
     
-    A2 --> S[(💾 Storage:<br/>~/.copilot/session-state/)]
+    A2 --> S[( Storage:<br/>~/.copilot/session-state/)]
     S --> B1
     
     subgraph Day2["Day 2"]
@@ -308,12 +308,12 @@ Session state is saved to `~/.copilot/session-state/{sessionId}/`:
 
 | Data | Persisted? | Notes |
 |------|------------|-------|
-| Conversation history | ✅ Yes | Full message thread |
-| Tool call results | ✅ Yes | Cached for context |
-| Agent planning state | ✅ Yes | `plan.md` file |
-| Session artifacts | ✅ Yes | In `files/` directory |
-| Provider/API keys | ❌ No | Security: must re-provide |
-| In-memory tool state | ❌ No | Tools should be stateless |
+| Conversation history |  Yes | Full message thread |
+| Tool call results |  Yes | Cached for context |
+| Agent planning state |  Yes | `plan.md` file |
+| Session artifacts |  Yes | In `files/` directory |
+| Provider/API keys |  No | Security: must re-provide |
+| In-memory tool state |  No | Tools should be stateless |
 
 ## Session ID Best Practices
 
@@ -321,10 +321,10 @@ Choose session IDs that encode ownership and purpose. This makes auditing and cl
 
 | Pattern | Example | Use Case |
 |---------|---------|----------|
-| ❌ `abc123` | Random IDs | Hard to audit, no ownership info |
-| ✅ `user-{userId}-{taskId}` | `user-alice-pr-review-42` | Multi-user apps |
-| ✅ `tenant-{tenantId}-{workflow}` | `tenant-acme-onboarding` | Multi-tenant SaaS |
-| ✅ `{userId}-{taskId}-{timestamp}` | `alice-deploy-1706932800` | Time-based cleanup |
+|  `abc123` | Random IDs | Hard to audit, no ownership info |
+|  `user-{userId}-{taskId}` | `user-alice-pr-review-42` | Multi-user apps |
+|  `tenant-{tenantId}-{workflow}` | `tenant-acme-onboarding` | Multi-tenant SaaS |
+|  `{userId}-{taskId}-{timestamp}` | `alice-deploy-1706932800` | Time-based cleanup |
 
 **Benefits of structured IDs:**
 - Easy to audit: "Show all sessions for user alice"
@@ -447,7 +447,7 @@ When a timeout is configured, sessions without activity for that duration are au
 
 ```mermaid
 flowchart LR
-    A["⚡ Last Activity"] --> B["⏳ ~5 min before<br/>timeout_warning"] --> C["🧹 Timeout<br/>destroyed"]
+    A[" Last Activity"] --> B[" ~5 min before<br/>timeout_warning"] --> C[" Timeout<br/>destroyed"]
 ```
 
 Sessions with active work (running commands, background agents) are always protected from idle cleanup, regardless of the timeout setting.
@@ -478,7 +478,7 @@ flowchart LR
     CC --> SC[(Storage C)]
 ```
 
-**Benefits:** ✅ Complete isolation | ✅ Simple security | ✅ Easy scaling
+**Benefits:**  Complete isolation |  Simple security |  Easy scaling
 
 ### Pattern 2: Shared CLI Server (Resource Efficient)
 
@@ -489,15 +489,15 @@ flowchart LR
     UA[User A] --> CLI
     UB[User B] --> CLI
     UC[User C] --> CLI
-    CLI[🖥️ Shared CLI] --> SA[Session A]
+    CLI[ Shared CLI] --> SA[Session A]
     CLI --> SB[Session B]
     CLI --> SC[Session C]
 ```
 
 **Requirements:**
-- ⚠️ Unique session IDs per user
-- ⚠️ Application-level access control
-- ⚠️ Session ID validation before operations
+-  Unique session IDs per user
+-  Application-level access control
+-  Session ID validation before operations
 
 ```typescript
 // Application-level access control for shared CLI
@@ -547,7 +547,7 @@ flowchart LR
         CLI1[CLI + Session X]
     end
     
-    CLI1 --> |persist| Azure[(☁️ Azure File Share)]
+    CLI1 --> |persist| Azure[( Azure File Share)]
     Azure --> |restore| CLI2
     
     subgraph After["Container B (restart)"]

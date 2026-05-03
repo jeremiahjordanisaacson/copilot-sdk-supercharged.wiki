@@ -51,10 +51,10 @@ A single user message typically results in **multiple turns**. For example, a qu
 
 | Turn | What the model does | toolRequests? |
 |------|-------------------|---------------|
-| 1 | Calls `grep` and `glob` to search the codebase | ✅ Yes |
-| 2 | Reads specific files based on search results | ✅ Yes |
-| 3 | Reads more files for deeper context | ✅ Yes |
-| 4 | Produces the final text answer | ❌ No → loop ends |
+| 1 | Calls `grep` and `glob` to search the codebase |  Yes |
+| 2 | Reads specific files based on search results |  Yes |
+| 3 | Reads more files for deeper context |  Yes |
+| 4 | Produces the final text answer |  No → loop ends |
 
 The model decides on each turn whether to request more tools or produce a final answer. Each call sees the **full accumulated context** (all prior tool calls and results), so it can make an informed decision about whether it has enough information.
 
@@ -166,9 +166,9 @@ The CLI emits `session.idle` regardless, because it's a mechanical signal (the l
 
 | Use case | Signal |
 |----------|--------|
-| "Wait for the agent to finish processing" | `session.idle` ✅ |
+| "Wait for the agent to finish processing" | `session.idle`  |
 | "Know when a coding task is done" | `session.task_complete` (best-effort) |
-| "Timeout/error handling" | `session.idle` + `session.error` ✅ |
+| "Timeout/error handling" | `session.idle` + `session.error`  |
 
 ## Counting LLM Calls
 

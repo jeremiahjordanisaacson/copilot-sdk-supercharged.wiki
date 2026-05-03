@@ -12,9 +12,9 @@ Before choosing a pattern, understand three dimensions of scaling:
 flowchart TB
     subgraph Dimensions["Scaling Dimensions"]
         direction LR
-        I["🔒 Isolation<br/>Who sees what?"]
-        C["⚡ Concurrency<br/>How many at once?"]
-        P["💾 Persistence<br/>How long do sessions live?"]
+        I[" Isolation<br/>Who sees what?"]
+        C[" Concurrency<br/>How many at once?"]
+        P[" Persistence<br/>How long do sessions live?"]
     end
 
     I --> I1["Shared CLI<br/>vs. CLI per user"]
@@ -36,17 +36,17 @@ flowchart TB
 
     subgraph User_A["User A"]
         SDK_A["SDK Client"] --> CLI_A["CLI Server A<br/>:4321"]
-        CLI_A --> SA["📁 Sessions A"]
+        CLI_A --> SA[" Sessions A"]
     end
 
     subgraph User_B["User B"]
         SDK_B["SDK Client"] --> CLI_B["CLI Server B<br/>:4322"]
-        CLI_B --> SB["📁 Sessions B"]
+        CLI_B --> SB[" Sessions B"]
     end
 
     subgraph User_C["User C"]
         SDK_C["SDK Client"] --> CLI_C["CLI Server C<br/>:4323"]
-        CLI_C --> SC["📁 Sessions C"]
+        CLI_C --> SC[" Sessions C"]
     end
 
     LB --> SDK_A
@@ -103,9 +103,9 @@ Multiple users share one CLI server but have isolated sessions via unique sessio
 
 ```mermaid
 flowchart TB
-    U1["👤 User A"]
-    U2["👤 User B"]
-    U3["👤 User C"]
+    U1[" User A"]
+    U2[" User B"]
+    U3[" User C"]
 
     subgraph App["Your App"]
         Router["Session Router"]
@@ -163,9 +163,9 @@ Multiple users interact with the same session — like a shared chat room with C
 
 ```mermaid
 flowchart TB
-    U1["👤 Alice"]
-    U2["👤 Bob"]
-    U3["👤 Carol"]
+    U1[" Alice"]
+    U2[" Bob"]
+    U3[" Carol"]
 
     subgraph App["Collaboration Layer"]
         Queue["Message Queue<br/>(serialize access)"]
@@ -192,7 +192,7 @@ flowchart TB
 - Shared code review sessions
 - Pair programming assistants
 
-> ⚠️ **Important:** The SDK doesn't provide built-in session locking. You **must** serialize access to prevent concurrent writes to the same session.
+>  **Important:** The SDK doesn't provide built-in session locking. You **must** serialize access to prevent concurrent writes to the same session.
 
 ```typescript
 import Redis from "ioredis";
@@ -239,10 +239,10 @@ app.post("/team-chat", authMiddleware, async (req, res) => {
 
 | | Isolated CLI Per User | Shared CLI + Session Isolation | Shared Sessions |
 |---|---|---|---|
-| **Isolation** | ✅ Complete | ⚠️ Logical | ❌ Shared |
+| **Isolation** |  Complete |  Logical |  Shared |
 | **Resource usage** | High (CLI per user) | Low (one CLI) | Low (one CLI + session) |
 | **Complexity** | Medium | Low | High (locking) |
-| **Auth flexibility** | ✅ Per-user tokens | ⚠️ Service token | ⚠️ Service token |
+| **Auth flexibility** |  Per-user tokens |  Service token |  Service token |
 | **Best for** | Multi-tenant SaaS | Internal tools | Collaboration |
 
 ## Horizontal Scaling
@@ -251,7 +251,7 @@ app.post("/team-chat", authMiddleware, async (req, res) => {
 
 ```mermaid
 flowchart TB
-    Users["👥 Users"] --> LB["Load Balancer"]
+    Users[" Users"] --> LB["Load Balancer"]
 
     subgraph Pool["CLI Server Pool"]
         CLI1["CLI Server 1<br/>:4321"]
@@ -260,7 +260,7 @@ flowchart TB
     end
 
     subgraph Storage["Shared Storage"]
-        NFS["📁 Network File System<br/>or Cloud Storage"]
+        NFS[" Network File System<br/>or Cloud Storage"]
     end
 
     LB --> CLI1
@@ -338,16 +338,16 @@ flowchart LR
         direction TB
         S1["User A → always CLI 1"]
         S2["User B → always CLI 2"]
-        S3["✅ No shared storage needed"]
-        S4["❌ Uneven load if users vary"]
+        S3[" No shared storage needed"]
+        S4[" Uneven load if users vary"]
     end
 
     subgraph Shared["Shared Storage"]
         direction TB
         SH1["User A → any CLI"]
         SH2["User B → any CLI"]
-        SH3["✅ Even load distribution"]
-        SH4["❌ Requires NFS / cloud storage"]
+        SH3[" Even load distribution"]
+        SH4[" Requires NFS / cloud storage"]
     end
 
     style Sticky fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
@@ -367,10 +367,10 @@ A single CLI server can handle many concurrent sessions. Key considerations:
 ```mermaid
 flowchart TB
     subgraph Resources["Resource Dimensions"]
-        CPU["🔧 CPU<br/>Model request processing"]
-        MEM["💾 Memory<br/>Active session state"]
-        DISK["💿 Disk I/O<br/>Session persistence"]
-        NET["🌐 Network<br/>API calls to provider"]
+        CPU[" CPU<br/>Model request processing"]
+        MEM[" Memory<br/>Active session state"]
+        DISK[" Disk I/O<br/>Session persistence"]
+        NET[" Network<br/>API calls to provider"]
     end
 
     style Resources fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
@@ -595,13 +595,13 @@ volumes:
 flowchart TB
     subgraph Checklist["Production Readiness"]
         direction TB
-        A["✅ Session cleanup<br/>cron / TTL"]
-        B["✅ Health checks<br/>ping endpoint"]
-        C["✅ Persistent storage<br/>for session state"]
-        D["✅ Secret management<br/>for tokens/keys"]
-        E["✅ Monitoring<br/>active sessions, latency"]
-        F["✅ Session locking<br/>if shared sessions"]
-        G["✅ Graceful shutdown<br/>drain active sessions"]
+        A[" Session cleanup<br/>cron / TTL"]
+        B[" Health checks<br/>ping endpoint"]
+        C[" Persistent storage<br/>for session state"]
+        D[" Secret management<br/>for tokens/keys"]
+        E[" Monitoring<br/>active sessions, latency"]
+        F[" Session locking<br/>if shared sessions"]
+        G[" Graceful shutdown<br/>drain active sessions"]
     end
 
     style Checklist fill:#0d1117,stroke:#3fb950,color:#c9d1d9

@@ -23,7 +23,7 @@ const session = await client.createSession({
 1. Focus on bugs, security issues, and performance
 2. Ignore style/formatting — that's the linter's job
 3. Be concise — one sentence per issue
-4. Rate severity: 🔴 Critical, 🟡 Warning, 🟢 Suggestion
+4. Rate severity:  Critical,  Warning,  Suggestion
 5. Always suggest a fix, not just the problem`
   }
 });

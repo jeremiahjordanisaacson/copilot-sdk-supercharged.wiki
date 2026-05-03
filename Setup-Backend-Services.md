@@ -20,11 +20,11 @@ flowchart TB
         Sessions["Session Manager"]
     end
 
-    Users["👥 Users"] --> API
+    Users[" Users"] --> API
     API --> SDK
     SDK -- "cliUrl: localhost:4321" --> RPC
     RPC --> Sessions
-    RPC --> Copilot["☁️ GitHub Copilot<br/>or Model Provider"]
+    RPC --> Copilot[" GitHub Copilot<br/>or Model Provider"]
 
     style Backend fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
     style CLIServer fill:#0d1117,stroke:#3fb950,color:#c9d1d9
@@ -278,7 +278,7 @@ flowchart LR
     end
 
     EnvVar --> CLI
-    CLI --> Copilot["☁️ Copilot API"]
+    CLI --> Copilot[" Copilot API"]
 
     style Server fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
 ```
@@ -340,14 +340,14 @@ const session = await client.createSession({
 
 ```mermaid
 flowchart TB
-    Users["👥 Users"] --> LB["Load Balancer"]
+    Users[" Users"] --> LB["Load Balancer"]
     LB --> API1["API Instance 1"]
     LB --> API2["API Instance 2"]
 
     API1 --> CLI["Copilot CLI<br/>(headless :4321)"]
     API2 --> CLI
 
-    CLI --> Cloud["☁️ Model Provider"]
+    CLI --> Cloud[" Model Provider"]
 
     style API1 fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
     style API2 fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
@@ -450,14 +450,14 @@ flowchart TB
     subgraph Docker["Docker Compose"]
         API["api:3000"]
         CLI["copilot-cli:4321"]
-        Vol["📁 session-data<br/>(persistent volume)"]
+        Vol[" session-data<br/>(persistent volume)"]
     end
 
-    Users["👥 Users"] --> API
+    Users[" Users"] --> API
     API --> CLI
     CLI --> Vol
 
-    CLI --> Cloud["☁️ Copilot / Provider"]
+    CLI --> Cloud[" Copilot / Provider"]
 
     style Docker fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
 ```

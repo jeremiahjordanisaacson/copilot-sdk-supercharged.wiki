@@ -13,9 +13,9 @@ flowchart LR
     subgraph YourMachine["Your Machine"]
         App["Your App"] --> SDK["SDK Client"]
         SDK -- "cliPath" --> CLI["Copilot CLI<br/>(your own binary)"]
-        CLI --> Keychain["🔐 System Keychain<br/>(stored credentials)"]
+        CLI --> Keychain[" System Keychain<br/>(stored credentials)"]
     end
-    CLI -- "API calls" --> Copilot["☁️ GitHub Copilot"]
+    CLI -- "API calls" --> Copilot[" GitHub Copilot"]
 
     style YourMachine fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
 ```

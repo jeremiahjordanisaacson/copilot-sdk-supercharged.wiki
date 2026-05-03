@@ -6,7 +6,7 @@
 Don't create a new client for every request. The client manages a CLI process — spawning is expensive.
 
 ```typescript
-// ❌ Bad — spawns a new CLI process per request
+//  Bad — spawns a new CLI process per request
 async function handleRequest(message: string) {
   const client = new CopilotClient();
   await client.start();
@@ -16,7 +16,7 @@ async function handleRequest(message: string) {
   return result;
 }
 
-// ✅ Good — reuse the client
+//  Good — reuse the client
 const client = new CopilotClient();
 await client.start();
 

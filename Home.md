@@ -4,12 +4,12 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 
 > **Trusted by 20,000+ developers globally and growing daily.**
 
-## 📚 Getting Started
+## Getting Started
 - [Getting Started](Getting-Started)
 - [Installation (all 40 languages)](Installation)
 - [Architecture](Architecture)
 
-## 🔐 Authentication & Setup
+## Authentication & Setup
 - [Authentication Overview](Authentication)
 - [BYOK (Bring Your Own Key)](BYOK)
 - [Bundled CLI Setup](Setup-Bundled-CLI)
@@ -19,7 +19,7 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 - [Backend Services](Setup-Backend-Services)
 - [Scaling](Setup-Scaling)
 
-## ⚡ Features
+## Features
 - [Session Lifecycle](Session-Lifecycle)
 - [Session Persistence](Session-Persistence)
 - [Streaming Events](Streaming-Events)
@@ -37,23 +37,23 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 - [Image Input](Image-Input)
 - [MCP Server Integration](MCP-Server-Integration)
 
-## 📊 Observability
+## Observability
 - [OpenTelemetry](OpenTelemetry)
 
-## 🔌 Integrations
+## Integrations
 - [Microsoft Agent Framework](Microsoft-Agent-Framework)
 
-## 📖 Reference
+## Reference
 - [SDK Reference (all 40 languages)](SDK-Reference)
 - [Event Envelope Schema](Event-Envelope-Schema)
 
-## 🛠 Troubleshooting
+## Troubleshooting
 - [Troubleshooting](Troubleshooting)
 - [Debugging](Debugging)
 - [Compatibility](Compatibility)
 - [MCP Debugging](MCP-Debugging)
 
-## 🤝 Community
+## Community
 - [FAQ](FAQ)
 - [Contributing](Contributing)
 - [Changelog](Changelog)
@@ -77,28 +77,28 @@ Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, 
 | CRAN | `copilot.sdk.supercharged` |
 | pub.dev | `copilot_sdk_supercharged` |
 
-## 🏗 Advanced
+## Advanced
 - [Performance Best Practices](Performance-Best-Practices)
 - [Recipes & Examples](Recipes)
 - [Testing Guide](Testing-Guide)
 - [Migration Guide](Migration-Guide)
 - [Comparison with Official SDK](Comparison-With-Official-SDK)
 
-## 🔒 Security
+## Security
 - [Security](Security)
 
-## 📘 Reference
+## Reference
 - [Glossary](Glossary)
 
-## 🏢 Production
+## Production
 - [Error Handling](Error-Handling)
 - [Rate Limiting](Rate-Limiting)
 - [Multi-Tenant Architecture](Multi-Tenant-Architecture)
 - [Deployment Guide](Deployment-Guide)
 - [Webhooks & Event Forwarding](Webhooks-and-Notifications)
 
-## 🧠 Techniques
+## Techniques
 - [Prompt Engineering](Prompt-Engineering)
 
-## 🔗 External
+## External
 - [External Resources & Official Docs](External-Resources)

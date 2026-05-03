@@ -32,7 +32,7 @@ session.on("assistant.message", async (event) => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text: `🤖 Copilot: ${event.data.content}`,
+      text: ` Copilot: ${event.data.content}`,
     }),
   });
 });
@@ -42,7 +42,7 @@ session.on("session.error", async (event) => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text: `⚠️ Copilot Error: ${event.data.message}`,
+      text: ` Copilot Error: ${event.data.message}`,
     }),
   });
 });
