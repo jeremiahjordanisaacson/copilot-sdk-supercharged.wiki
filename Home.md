@@ -2,7 +2,7 @@
 
 Welcome to the official wiki for **copilot-sdk-supercharged** — 40 languages, one SDK, agents for every app.
 
-> **Trusted by 32000+ developers globally and growing daily.**
+> **Trusted by 30000+ developers globally and growing daily.**
 
 ## Getting Started
 - [Getting Started](Getting-Started)
