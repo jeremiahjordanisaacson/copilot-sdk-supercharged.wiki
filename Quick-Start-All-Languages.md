@@ -287,7 +287,7 @@ int main() {
 > Source: `crystal/README.md`
 
 ```crystal
-require "copilot_sdk"
+require "copilot-sdk-supercharged/copilot_sdk"
 
 client = CopilotSDK::CopilotClient.new(
   CopilotSDK::CopilotClientOptions.new(cli_path: "/path/to/copilot")
@@ -407,7 +407,7 @@ end.
 
 ### Elixir
 
-> Source: `elixir/README.md`
+> Source: `elixir/README.md`. Use v3.1.1 or newer: in earlier 3.x releases the first request to a real Copilot CLI hung.
 
 ```elixir
 alias Copilot.Client
@@ -426,9 +426,7 @@ Client.stop(client)
 
 ### Erlang
 
-> Source: `erlang/README.md`
-
-> **Known issue (v3.1.0):** the Erlang SDK can't complete the JSON-RPC handshake with a real Copilot CLI yet (the port is opened in one process, read in another, and uses line mode). Its E2E suite talks to the replay proxy directly, so CI didn't catch it. See the [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md).
+> Source: `erlang/README.md`. Use v3.1.1 or newer: earlier 3.x releases couldn't complete the handshake with a real Copilot CLI. The SDK isn't on Hex; add it to your rebar3 project as described in [Installation](Installation).
 
 ```erlang
 {ok, Client} = copilot_client:start_link(#{log_level => <<"info">>}),
@@ -555,21 +553,28 @@ import com.github.copilot.CopilotClient;
 import com.github.copilot.CopilotSession;
 import com.github.copilot.MessageOptions;
 import com.github.copilot.SessionConfig;
-import com.github.copilot.Types;
+import com.github.copilot.Types.PermissionRequestResult;
 
-public class HelloCopilot {
+public class QuickStart {
     public static void main(String[] args) throws Exception {
+        // Spawns the `copilot` CLI found on PATH (or COPILOT_CLI_PATH).
         CopilotClient client = new CopilotClient();
-        client.start();
+        try {
+            client.start();
 
-        CopilotSession session = client.createSession(new SessionConfig().model("gpt-5"));
-        Types.SessionEvent reply = session.sendAndWait(new MessageOptions("What is 2 + 2?"));
-        if (reply != null) {
-            System.out.println(reply.data.get("content"));
+            // Approve every permission request (replace this with your own policy)
+            CopilotSession session = client.createSession(new SessionConfig()
+                .model("gpt-5")
+                .onPermissionRequest((request, sessionId) -> new PermissionRequestResult("approve-once")));
+
+            // Print each assistant message as it arrives
+            session.on("assistant.message", event -> System.out.println(event.data.get("content")));
+
+            // Send a message and block until the session is idle (60 second default timeout)
+            session.sendAndWait(new MessageOptions("What is 2 + 2?"));
+        } finally {
+            client.stop(); // also detaches the client's sessions
         }
-
-        session.destroy();
-        client.stop();
     }
 }
 ```

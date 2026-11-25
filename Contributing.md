@@ -46,7 +46,7 @@ cd rust && cargo test
 ## SDK rules
 
 1. **Feature parity.** Every feature in the core SDKs must exist in all 40 SDKs. If a language can't support a feature, explain why in that SDK's README instead of skipping it silently. Never document a feature that the code doesn't implement.
-2. **Run the parity gate.** `node scripts/verify-sdk-coverage.mjs` checks each of the 36 additional SDKs for 13 required RPC methods, 87 features, and SDK protocol 4. It isn't wired into CI, so run it before you open a pull request that touches an additional SDK.
+2. **Run the parity gate.** `node scripts/verify-sdk-coverage.mjs` checks each of the 36 additional SDKs for 13 required RPC methods, 87 features, and SDK protocol 4. The "CI: SDK Feature Parity" workflow runs it on every pull request and push to main, so a gap fails CI. Run it locally before you open a pull request that touches an additional SDK to catch gaps early.
 3. **Speak SDK protocol 4.** Each additional SDK declares protocol version 4 (from `sdk-protocol-version.json`) and translates its options into the grouped protocol 4 payload. Keep both in place when you change an SDK.
 4. **Keep versions in sync.** `bash scripts/verify-version-sync.sh` compares every manifest with the version in `python/pyproject.toml`; CI runs it when a manifest changes.
 5. **Keep the event envelope.** Session events carry `id`, `timestamp`, `parentId`, `type`, and `data`, plus the optional `agentId` and `ephemeral`. See [Event Envelope Schema](Event-Envelope-Schema).

@@ -9,7 +9,7 @@ The upstream project is [github/copilot-sdk](https://github.com/github/copilot-s
 | **Core SDKs** | Node.js / TypeScript, Python, Go, .NET | The same four, synced from upstream's SDK 2.0 code |
 | **Total language SDKs** | Upstream also publishes Java and Rust SDKs | **40**: the 4 core SDKs plus 36 fork-owned SDKs, including the fork's own Java and Rust SDKs |
 | **Protocol** | SDK protocol 4 | SDK protocol 4 in all 40 SDKs |
-| **Feature parity** | Per upstream SDK | Enforced: `scripts/verify-sdk-coverage.mjs` checks 13 RPC methods and 87 features in every additional SDK |
+| **Feature parity** | Per upstream SDK | Enforced in CI: `scripts/verify-sdk-coverage.mjs` checks 13 RPC methods and 87 features in every additional SDK on every pull request and push to main |
 | **Package registries** | npm, PyPI, NuGet, crates.io, Maven Central (plus the Go module) | npm, PyPI, crates.io, NuGet, Maven Central, RubyGems, Hex, Clojars, LuaRocks (plus the Go module) |
 | **Trusted publishing (OIDC)** | Not covered here | npm, PyPI, NuGet, RubyGems, crates.io |
 | **Code scanning** | Not covered here | CodeQL for JavaScript/TypeScript, Python, Go, C#, Java/Kotlin, Ruby, Swift, and C/C++ |
@@ -34,9 +34,9 @@ The upstream project is [github/copilot-sdk](https://github.com/github/copilot-s
 ## What Supercharged adds
 
 1. **36 additional language SDKs:** Ada, C, C++, Clojure, COBOL, Crystal, D, Dart, Delphi, Elixir, Erlang, F#, Fortran, Groovy, Haskell, Java, Julia, Kotlin, Lua, MATLAB, Nim, Objective-C, OCaml, Perl, PHP, R, Ruby, Rust, Scala, Shell/Bash, Solidity, Swift, Tcl, V, Visual Basic, and Zig.
-2. **Enforced feature parity:** new upstream public features are ported to all 36 additional SDKs (each README documents any exception), and the coverage script checks them before each release. v3.1.0's MCP secret store, plugin extension approvals, and ask-user image answers shipped in all 40 SDKs at once.
+2. **Enforced feature parity:** new upstream public features are ported to all 36 additional SDKs (each README documents any exception), and the "CI: SDK Feature Parity" workflow runs the coverage script on every pull request and push to main, so a parity gap fails CI. v3.1.0's MCP secret store, plugin extension approvals, and ask-user image answers shipped in all 40 SDKs at once.
 3. **More registries:** nine package registries instead of five.
-4. **Testing:** E2E suites for the additional SDKs run against a shared replay proxy, and a core SDK test workflow covers Node.js, Python, Go, and .NET.
+4. **Testing:** E2E suites for the additional SDKs run the Copilot CLI against a shared replay proxy (the Erlang and Elixir suites do too, since v3.1.1), and a core SDK test workflow covers Node.js, Python, Go, and .NET.
 5. **Documentation:** per-language READMEs and cookbooks, plus this wiki.
 
 ## Upstream sync

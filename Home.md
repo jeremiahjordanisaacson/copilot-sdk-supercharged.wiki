@@ -8,7 +8,17 @@ The SDK gives your application the same agent runtime that powers the Copilot CL
 
 > ⭐ If the SDK is useful to you, [star the repo](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/stargazers). It helps others find it.
 
-## Current release: v3.1.0
+## Current release: v3.1.1
+
+v3.1.1 (2026-11-24) is a fix release. There are no API changes outside the Erlang and Elixir SDKs.
+
+- **Erlang and Elixir connect to a real Copilot CLI**: in both SDKs the JSON-RPC process now owns the CLI port, so the Erlang SDK completes the handshake and the Elixir SDK's first request no longer hangs. Before this release, neither SDK could talk to a real CLI.
+- **Erlang permissions and plan approvals**: `permission.requested` events are answered with `session.permissions.handlePendingPermissionRequest` (SDK protocol 4), and the new `on_exit_plan_mode_request` option answers plan approval requests.
+- **Real CLI tests**: the Erlang and Elixir CI jobs now run end-to-end tests against the real Copilot CLI binary.
+- **Install docs**: install instructions are fixed across the SDK READMEs, including a working Java Quick Start pinned to 3.1.1, the Rust crate version (`"3.1"`), Erlang as a rebar3 project application (it isn't on Hex), and from-clone steps for SDKs that aren't in a registry yet. See [Installation](Installation).
+- **Parity in CI**: the new "CI: SDK Feature Parity" workflow runs `scripts/verify-sdk-coverage.mjs` on every pull request and push to main.
+
+### v3.1.0 highlights
 
 v3.1.0 (2026-11-24) syncs with Microsoft Copilot SDK 2.0.3-preview.0 and ports the new public APIs to all 40 SDKs. Existing handlers compile unchanged.
 
@@ -137,4 +147,4 @@ The README badges track these registries:
 | [Clojars](https://clojars.org/net.clojars.jeremiahisaacson/copilot-sdk-supercharged) | `net.clojars.jeremiahisaacson/copilot-sdk-supercharged` |
 | [LuaRocks](https://luarocks.org/modules/jeremiahisaacson/copilot-sdk-supercharged) | `copilot-sdk-supercharged` |
 
-The Go module is `github.com/microsoft/copilot-sdk/go/v2`. The other SDKs install with their language's own tooling or from source; see [Installation](Installation).
+The Go module is `github.com/microsoft/copilot-sdk/go/v2`. The Hex package is the Elixir SDK; the Erlang SDK isn't on Hex. The other SDKs install with their language's own tooling or from a clone; see [Installation](Installation).

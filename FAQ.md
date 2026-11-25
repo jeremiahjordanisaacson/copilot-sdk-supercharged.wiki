@@ -2,7 +2,7 @@
 
 ## Which version is current?
 
-v3.1.0 (2026-11-24). It adds the MCP secret store, plugin extension approvals, and image answers for ask-user to all 40 SDKs. See [Home](Home) for the summary and [Changelog](Changelog) for history.
+v3.1.1 (2026-11-24), a fix release. The Erlang and Elixir SDKs now complete the handshake with a real Copilot CLI, and install instructions are corrected across the SDK READMEs. v3.1.0, released the same day, added the MCP secret store, plugin extension approvals, and image answers for ask-user to all 40 SDKs. See [Home](Home) for the summary and [Changelog](Changelog) for history.
 
 ## Do I need a GitHub Copilot subscription?
 
@@ -14,7 +14,7 @@ The same way as the Copilot CLI: each prompt counts toward your premium request 
 
 ## Which Copilot CLI version do I need?
 
-Copilot CLI **1.0.113 or newer**, which speaks SDK protocol 4. The experimental MCP secret store and plugin extension approval RPCs need **1.0.116 or newer**; older runtimes reject them as unknown methods. v3.1.0 still pins the core SDK runtime at 1.0.113, so point the SDK at a newer CLI (for example with `COPILOT_CLI_PATH`) to use those two features.
+Copilot CLI **1.0.113 or newer**, which speaks SDK protocol 4. The experimental MCP secret store and plugin extension approval RPCs need **1.0.116 or newer**; older runtimes reject them as unknown methods. v3.1.1 still pins the core SDK runtime at 1.0.113, so point the SDK at a newer CLI (for example with `COPILOT_CLI_PATH`) to use those two features.
 
 ## Do I need to install the Copilot CLI separately?
 
@@ -49,13 +49,15 @@ All models available through the Copilot runtime for your account, plus models y
 
 Yes. Core SDKs use named providers (`inference.providers`, `inference.models`, `inference.defaultProvider`). The additional SDKs keep the legacy single `provider` option and also support named providers. Supported provider types are `openai`, `azure`, `anthropic`, and `google` (experimental). See [BYOK](BYOK).
 
-## Are there known issues in v3.1.0?
+## Are there known issues?
 
-The Erlang SDK can't complete the JSON-RPC handshake with a real Copilot CLI yet. The port is opened from the client process but read in a separate process, and it uses line mode. This predates v3.1.0; the Erlang E2E suite talks to the replay proxy directly, so CI didn't catch it. See [Troubleshooting](Troubleshooting).
+The Erlang and Elixir transport issue is fixed in v3.1.1. Before v3.1.1, neither SDK could talk to a real Copilot CLI: the CLI port wasn't owned by the process that read JSON-RPC, so the Erlang SDK never completed the handshake and the Elixir SDK's first request hung. In v3.1.1 the JSON-RPC process owns the CLI port in both SDKs, and both CI jobs run end-to-end tests against the real CLI binary. If you use either SDK, upgrade to v3.1.1.
+
+For other problems, see [Troubleshooting](Troubleshooting).
 
 ## How is feature parity enforced?
 
-`scripts/verify-sdk-coverage.mjs` checks that each of the 36 additional SDKs implements 13 required RPC methods and 87 features, and that it declares SDK protocol 4. Maintainers run it before every release.
+`scripts/verify-sdk-coverage.mjs` checks that each of the 36 additional SDKs implements 13 required RPC methods and 87 features, and that it declares SDK protocol 4. The "CI: SDK Feature Parity" workflow runs it on every pull request and push to main, so a parity gap fails CI.
 
 ## Is the SDK production-ready?
 

@@ -2,7 +2,7 @@
 
 # インストール
 
-現在のバージョン：**v3.1.0**（2026-11-24）。v3.0.0 以降、すべての SDK は SDK プロトコル 4 を使用し、**Copilot CLI 1.0.113 以降**が必要です。
+現在のバージョン：**v3.1.1**（2026-11-24）。v3.0.0 以降、すべての SDK は SDK プロトコル 4 を使用し、**Copilot CLI 1.0.113 以降**が必要です。
 
 ## コア SDK
 
@@ -31,7 +31,7 @@
 | **Dart** | pub | [`dart/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/dart/README.md) |
 | **Delphi / Object Pascal** | Boss / Manual | [`delphi/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/delphi/README.md) |
 | **Elixir** | `{:copilot_sdk_supercharged, "~> 3.1"}` | [`elixir/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/elixir/README.md) |
-| **Erlang** | Rebar3 | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
+| **Erlang** | `apps/copilot_sdk`（`erlang/src` + `rebar.config` をコピー） | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
 | **F#** | `dotnet add package CopilotSDK.Supercharged.FSharp` | [`fsharp/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fsharp/README.md) |
 | **Fortran** | `fpm` | [`fortran/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fortran/README.md) |
 | **Groovy** | Gradle | [`groovy/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/groovy/README.md) |
@@ -57,5 +57,7 @@
 | **V (Vlang)** | `import copilot` (`vlang/src`) | [`vlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/vlang/README.md) |
 | **Visual Basic** | `dotnet add package CopilotSDK.Supercharged.VB` | [`visualbasic/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/visualbasic/README.md) |
 | **Zig** | `zig fetch` | [`zig/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/zig/README.md) |
+
+Erlang SDK は Hex で公開されていません（Hex の `copilot_sdk_supercharged` パッケージは Elixir SDK です）。リリースタグ（例：`v3.1.1`）の `erlang/src` と `erlang/rebar.config` を、rebar3 プロジェクトの `apps/copilot_sdk` にコピーしてください。
 
 表にコマンドではなくツール名（CMake、Gradle、Source など）が記載されている場合は、その SDK の README のセットアップ手順に従ってください。これらのコマンドの基準は、[README](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/README.md#available-sdks) の「Available SDKs」表です。

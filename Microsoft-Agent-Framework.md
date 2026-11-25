@@ -40,7 +40,7 @@ Install the standalone Copilot SDK using the [getting started guide](Getting-Sta
 <dependency>
     <groupId>io.github.jeremiahjordanisaacson</groupId>
     <artifactId>copilot-sdk-supercharged</artifactId>
-    <version>3.1.0</version>
+    <version>3.1.1</version>
 </dependency>
 ```
 

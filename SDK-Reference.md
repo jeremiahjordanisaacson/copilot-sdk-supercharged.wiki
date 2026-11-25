@@ -2,7 +2,7 @@
 
 Every SDK exposes the same model: a **client** that owns the connection to the Copilot runtime, and **sessions** that hold conversations. Names follow each language's conventions. This page is a map; each SDK's README in the repo is the full API reference.
 
-There are two API families in v3.1.0:
+There are two API families in v3.1.1:
 
 - **Core SDKs (Node.js, Python, Go, .NET)** follow Microsoft Copilot SDK 2.0: an explicit client mode, runtime connection objects, and grouped options.
 - **36 additional SDKs** keep their existing flat options and translate them to the SDK protocol 4 payload internally. Their client mode is optional and defaults to `coding-agent`.
@@ -27,7 +27,7 @@ There are two API families in v3.1.0:
 | Auth status | `getAuthStatus` | `get_auth_status` | `GetAuthStatus` | `GetAuthStatusAsync` |
 | List models | `listModels` | `list_models` | `ListModels` | `ListModelsAsync` |
 
-Generated RPC namespaces are available as `client.rpc` and `session.rpc` (Node.js and Python), `client.RPC` (Go), and `client.Rpc` (.NET). The v3.1.0 server-scoped RPCs live there, for example `client.rpc.mcp.secrets.save(...)` in Node.js.
+Generated RPC namespaces are available as `client.rpc` and `session.rpc` (Node.js and Python), `client.RPC` (Go), and `client.Rpc` (.NET). The server-scoped RPCs added in v3.1.0 live there, for example `client.rpc.mcp.secrets.save(...)` in Node.js.
 
 ### Session
 
@@ -164,7 +164,7 @@ Console.WriteLine(response?.Data.Content);
 
 ## Additional SDKs (36 languages)
 
-Every additional SDK implements the same 13 RPC methods (`session.create`, `session.resume`, `session.delete`, `session.list`, `session.getLastId`, `session.getMetadata`, `session.getForeground`, `session.setForeground`, `sessionFs.setProvider`, `models.list`, `ping`, `status.get`, `auth.getStatus`) and the 87 features checked by [`scripts/verify-sdk-coverage.mjs`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/scripts/verify-sdk-coverage.mjs). Session options stay flat (for example Java's `new SessionConfig().model("gpt-5").streaming(true).mcpServers(...)`), and the SDK converts them into the grouped protocol 4 payload before `session.create` and `session.resume`.
+Every additional SDK implements the same 13 RPC methods (`session.create`, `session.resume`, `session.delete`, `session.list`, `session.getLastId`, `session.getMetadata`, `session.getForeground`, `session.setForeground`, `sessionFs.setProvider`, `models.list`, `ping`, `status.get`, `auth.getStatus`) and the 87 features checked by [`scripts/verify-sdk-coverage.mjs`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/scripts/verify-sdk-coverage.mjs), which CI runs on every pull request and push to main. Session options stay flat (for example Java's `new SessionConfig().model("gpt-5").streaming(true).mcpServers(...)`), and the SDK converts them into the grouped protocol 4 payload before `session.create` and `session.resume`.
 
 | Language | Client entry point | Send and wait |
 |----------|--------------------|---------------|

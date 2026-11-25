@@ -94,6 +94,8 @@ Run these from the repository root. Most E2E harnesses start the replay proxy th
 
 Kotlin and Groovy have no Gradle wrapper in the repository, so use an installed `gradle`. The Solidity SDK is a TypeScript package that depends on the local Node SDK build.
 
+The Erlang and Elixir runs include end-to-end suites added in v3.1.1 (`erlang/test/copilot_cli_e2e_SUITE.erl` and `elixir/test/copilot/cli_e2e_test.exs`) that drive the real Copilot CLI binary against the replay proxy. They need the pinned CLI and the replay proxy from [Prerequisites](#prerequisites); locally, the Erlang suite is skipped when they're missing.
+
 ## Standard E2E test cases
 
 The additional SDKs' E2E suites cover these 20 cases. Test names follow each language's conventions.
@@ -128,7 +130,7 @@ node scripts/verify-sdk-coverage.mjs
 bash scripts/verify-version-sync.sh
 ```
 
-- [`verify-sdk-coverage.mjs`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/scripts/verify-sdk-coverage.mjs) checks each of the 36 additional SDKs for 13 required RPC methods, 87 features, and an SDK protocol version constant that matches `sdk-protocol-version.json` (4). It exits with an error if any SDK has a gap. No CI workflow runs it, so run it yourself before you open a pull request that touches an additional SDK; maintainers run it before every release.
+- [`verify-sdk-coverage.mjs`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/scripts/verify-sdk-coverage.mjs) checks each of the 36 additional SDKs for 13 required RPC methods, 87 features, and an SDK protocol version constant that matches `sdk-protocol-version.json` (4). It exits with an error if any SDK has a gap. The "CI: SDK Feature Parity" workflow (`sdk-coverage.yml`) runs it on every pull request and push to `main`, so a gap fails CI. Run it locally before you open a pull request that touches an additional SDK to catch gaps early.
 - [`verify-version-sync.sh`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/scripts/verify-version-sync.sh) treats the version in `python/pyproject.toml` as canonical and checks the Node.js, Ruby, Dart, Elixir, PHP, Kotlin, Java, and .NET manifests against it. It needs `python3` and `node`. CI runs it when a manifest changes.
 
 ## Test architecture
@@ -165,6 +167,7 @@ Each test has one YAML file under `test/snapshots/<suite>/`. The proxy stores ex
 | `core-sdk-tests.yml` | Node.js type check and build; Python ruff and unit tests; Go build, vet, and unit tests; .NET build, unit tests, and pack | Pushes to `main` and pull requests that change core SDK paths, the harness, or `sdk-protocol-version.json`; manual runs |
 | `additional-sdk-tests.yml` | 36 jobs, one per additional SDK, on `ubuntu-latest` except Swift and Objective-C (`macos-latest`) | Pushes to `main` and pull requests that change an additional SDK, `test/harness/`, or `test/snapshots/`; manual runs |
 | `version-sync-check.yml` | `scripts/verify-version-sync.sh` | Pushes to `main` and pull requests that change a version manifest |
+| `sdk-coverage.yml` ("CI: SDK Feature Parity") | `scripts/verify-sdk-coverage.mjs` | Every pull request, pushes to `main`, and manual runs |
 | `codeql.yml` | CodeQL analysis for 8 language groups | Pushes to `main`, pull requests to `main`, and weekly |
 
 In `additional-sdk-tests.yml`, the V, Ada, COBOL, Delphi, and MATLAB jobs only compile or syntax-check the sources (MATLAB loads under Octave), and the Shell job runs `bash -n`. The Objective-C, Tcl, V, Ada, COBOL, Delphi, and MATLAB steps report a failure as a warning instead of failing the job.

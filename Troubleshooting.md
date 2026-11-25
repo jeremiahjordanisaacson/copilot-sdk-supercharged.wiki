@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common problems with v3.1.0 and how to fix them. For deeper debugging, see [Debugging](Debugging), [Compatibility](Compatibility), and [MCP Debugging](MCP-Debugging).
+Common problems with v3.1.1 and how to fix them. For deeper debugging, see [Debugging](Debugging), [Compatibility](Compatibility), and [MCP Debugging](MCP-Debugging).
 
 ## Protocol version mismatch
 
@@ -9,6 +9,8 @@ Common problems with v3.1.0 and how to fix them. For deeper debugging, see [Debu
 **Cause:** every SDK in v3.x speaks SDK protocol 4, which needs Copilot CLI 1.0.113 or newer. v2.x SDKs speak protocol 3 and fail against current CLIs.
 
 **Fix:** upgrade the SDK and the Copilot CLI together. Check the CLI with `copilot --version`. If you're on v2.x, follow the [Migration Guide](Migration-Guide).
+
+For Lua, `luarocks install copilot-sdk-supercharged` installs 3.1.1 (protocol 4). An older rock (2.5.3 and earlier) speaks protocol 3, so upgrade it.
 
 ## Copilot runtime not found
 
@@ -24,7 +26,7 @@ How each SDK finds its runtime is different:
 
 **Error:** a JSON-RPC method-not-found error (code `-32601`) from `mcp.secrets.save`, `mcp.secrets.delete`, `mcp.secrets.deleteServer`, or `permissions.extensionApprovals.*`.
 
-**Cause:** these experimental RPCs need Copilot CLI 1.0.116 or newer. v3.1.0 pins the core SDK runtime at 1.0.113.
+**Cause:** these experimental RPCs need Copilot CLI 1.0.116 or newer. v3.1.1 still pins the core SDK runtime at 1.0.113.
 
 **Fix:** point the SDK at a Copilot CLI 1.0.116 or newer, for example with `COPILOT_CLI_PATH`.
 
@@ -86,9 +88,21 @@ const client = new CopilotClient({
 });
 ```
 
-## Erlang SDK can't connect to a real CLI
+## Erlang or Elixir: no reply from the CLI (fixed in v3.1.1)
 
-**Known issue in v3.1.0:** the Erlang SDK opens the Copilot CLI port from the client process but reads JSON-RPC in a separate process, and the port uses line mode, so it can't complete the handshake with a real CLI. This predates v3.1.0. The Erlang E2E suite talks to the replay proxy directly, so CI didn't catch it. There is no workaround in the SDK yet.
+**Symptom:** the Erlang SDK never completes the handshake with the Copilot CLI, or the Elixir SDK's first request hangs.
+
+**Cause:** in releases before v3.1.1, the CLI port wasn't owned by the process that read JSON-RPC, so the CLI's replies never arrived.
+
+**Fix:** upgrade to v3.1.1, which fixes this in both SDKs: the JSON-RPC process now owns the CLI port.
+
+- **Elixir:** the `{:copilot_sdk_supercharged, "~> 3.1"}` requirement allows 3.1.1; run `mix deps.update copilot_sdk_supercharged`.
+- **Erlang:** the SDK isn't on Hex. Copy it from the v3.1.1 tag into `apps/copilot_sdk` of your rebar3 project, as described in [Installation](Installation).
+
+In v3.1.1, a lost connection returns an error instead of hanging:
+
+- **Erlang:** a request on a closed connection returns `{error, {connection_closed, Reason}}`, and a timeout returns `{error, timeout}`. The CLI's stderr goes to the VM's stderr, so look there for CLI errors.
+- **Elixir:** if the CLI exits, pending requests return `{:error, %{code: -1, message: "CLI process exited"}}`. With `auto_start: true` (the default), the next `Copilot.Client` call starts a new CLI. `Copilot.JsonRpcClient.request/4` returns `{:error, :timeout}` when no response arrives in time.
 
 ## Go version too old
 

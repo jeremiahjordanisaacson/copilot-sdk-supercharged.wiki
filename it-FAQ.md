@@ -4,7 +4,7 @@
 
 ## Qual è la versione attuale?
 
-La **v3.1.0** (2026-11-24). La v3.0.0 ha portato tutti i 40 SDK al protocollo SDK 4, quindi ogni SDK richiede Copilot CLI 1.0.113 o successiva. Consulta il [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md).
+La **v3.1.1** (2026-11-24). La v3.0.0 ha portato tutti i 40 SDK al protocollo SDK 4, quindi ogni SDK richiede Copilot CLI 1.0.113 o successiva. Consulta il [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md).
 
 ## Uso la v2.x. Come aggiorno?
 

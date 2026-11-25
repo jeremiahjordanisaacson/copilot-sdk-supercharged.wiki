@@ -2,7 +2,7 @@
 
 # Installation
 
-Version actuelle : **v3.1.0** (2026-11-24). Depuis la v3.0.0, tous les SDK utilisent le protocole SDK 4 et nécessitent **Copilot CLI 1.0.113 ou une version ultérieure**.
+Version actuelle : **v3.1.1** (2026-11-24). Depuis la v3.0.0, tous les SDK utilisent le protocole SDK 4 et nécessitent **Copilot CLI 1.0.113 ou une version ultérieure**.
 
 ## SDK principaux
 
@@ -31,7 +31,7 @@ Ces SDK lancent Copilot CLI comme processus enfant : installez [Copilot CLI](htt
 | **Dart** | pub | [`dart/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/dart/README.md) |
 | **Delphi / Object Pascal** | Boss / Manual | [`delphi/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/delphi/README.md) |
 | **Elixir** | `{:copilot_sdk_supercharged, "~> 3.1"}` | [`elixir/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/elixir/README.md) |
-| **Erlang** | Rebar3 | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
+| **Erlang** | `apps/copilot_sdk` (copiez `erlang/src` + `rebar.config`) | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
 | **F#** | `dotnet add package CopilotSDK.Supercharged.FSharp` | [`fsharp/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fsharp/README.md) |
 | **Fortran** | `fpm` | [`fortran/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fortran/README.md) |
 | **Groovy** | Gradle | [`groovy/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/groovy/README.md) |
@@ -57,5 +57,7 @@ Ces SDK lancent Copilot CLI comme processus enfant : installez [Copilot CLI](htt
 | **V (Vlang)** | `import copilot` (`vlang/src`) | [`vlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/vlang/README.md) |
 | **Visual Basic** | `dotnet add package CopilotSDK.Supercharged.VB` | [`visualbasic/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/visualbasic/README.md) |
 | **Zig** | `zig fetch` | [`zig/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/zig/README.md) |
+
+Le SDK Erlang n'est pas publié sur Hex (le paquet Hex `copilot_sdk_supercharged` est le SDK Elixir). Copiez `erlang/src` et `erlang/rebar.config` depuis le tag de la version (par exemple `v3.1.1`) dans `apps/copilot_sdk` de votre projet rebar3.
 
 Lorsque le tableau indique un outil plutôt qu'une commande (par exemple CMake, Gradle ou Source), suivez les étapes de configuration du README du SDK concerné. La référence est le tableau « Available SDKs » du [README](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/README.md#available-sdks).

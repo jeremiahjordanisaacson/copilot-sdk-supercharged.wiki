@@ -2,7 +2,7 @@
 
 # Primeros pasos
 
-Esta guía corresponde a **v3.1.0** (2026-11-24). Desde v3.0.0, todos los SDK usan el protocolo SDK 4 y requieren **Copilot CLI 1.0.113 o posterior**.
+Esta guía corresponde a **v3.1.1** (2026-11-24). Desde v3.0.0, todos los SDK usan el protocolo SDK 4 y requieren **Copilot CLI 1.0.113 o posterior**.
 
 > **¿Vienes de v2.x?** Sigue la [guía de cambios incompatibles de v2](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/v2-breaking-changes.md).
 

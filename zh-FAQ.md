@@ -4,7 +4,7 @@
 
 ## 当前版本是什么？
 
-**v3.1.0**（2026-11-24）。v3.0.0 已将全部 40 个 SDK 迁移到 SDK 协议 4，因此每个 SDK 都需要 Copilot CLI 1.0.113 或更高版本。详情请参阅 [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md)。
+**v3.1.1**（2026-11-24）。v3.0.0 已将全部 40 个 SDK 迁移到 SDK 协议 4，因此每个 SDK 都需要 Copilot CLI 1.0.113 或更高版本。详情请参阅 [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md)。
 
 ## 我在使用 v2.x，如何升级？
 

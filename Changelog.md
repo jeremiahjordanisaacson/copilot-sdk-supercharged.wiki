@@ -1,8 +1,16 @@
 # Changelog
-  
-  ## v3.1.1 (2026-11-25)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.1) for full details.
+
+## v3.1.1 (2026-11-24)
+
+Fix release. The Erlang and Elixir SDKs now complete the handshake with a real Copilot CLI, and install instructions are corrected across the SDK READMEs.
+
+- **Erlang:** the JSON-RPC process owns the CLI port; SDK protocol 4 permissions (`permission.requested` answered through `session.permissions.handlePendingPermissionRequest`); new `on_exit_plan_mode_request`; install as a rebar3 application (Erlang isn't on Hex).
+- **Elixir:** `JsonRpcClient` owns the CLI port, so the first request no longer hangs.
+- **Tests:** the Erlang and Elixir CI jobs now drive the real Copilot CLI binary.
+- **Docs:** a working Java Quick Start, Rust `"3.1"`, Elixir `"~> 3.1"`, and correct install steps for the other SDKs. LuaRocks serves 3.1.1 again.
+- **CI:** `scripts/verify-sdk-coverage.mjs` runs on every pull request.
+
+Full notes: [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md) and the [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.1).
 
 ## v3.1.0 (2026-11-24)
 
@@ -14,7 +22,7 @@ Upstream sync with Microsoft Copilot SDK 2.0.3-preview.0, ported to all 40 SDKs.
 - **Ask-user handlers** added or wired in 18 additional SDKs where `userInput.request` never reached a handler before.
 - **Elicitation metadata:** `requestId` and `_meta` passthrough in the SDKs that dispatch elicitation requests.
 - **Publishing:** npm, PyPI, NuGet, RubyGems, and crates.io publish with trusted publishing (OIDC).
-- **Known issue:** the Erlang SDK can't complete a handshake with a real Copilot CLI (predates v3.1.0). The fix is coming in v3.1.1.
+- **Known issue (fixed in v3.1.1):** the Erlang and Elixir SDKs couldn't complete a handshake with a real Copilot CLI (predates v3.1.0).
 
 Full notes: [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md) and the [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0).
 

@@ -43,41 +43,41 @@ Quick links to official documentation for every language and tool in the SDK eco
 | **Java** | [docs.oracle.com/javase](https://docs.oracle.com/en/java/) | [Maven Central](https://central.sonatype.com/artifact/io.github.jeremiahjordanisaacson/copilot-sdk-supercharged) | Jackson, Maven |
 | **Rust** | [doc.rust-lang.org](https://doc.rust-lang.org/book/) | [crates.io](https://crates.io/crates/copilot-sdk-supercharged) | tokio, serde |
 | **Ruby** | [ruby-doc.org](https://ruby-doc.org/) | [RubyGems](https://rubygems.org/gems/copilot-sdk-supercharged) | Ruby standard library |
-| **PHP** | [php.net/docs](https://www.php.net/docs.php) | Composer | PSR-4 |
-| **Kotlin** | [kotlinlang.org/docs](https://kotlinlang.org/docs/home.html) | Gradle | Coroutines, kotlinx.serialization |
-| **Dart** | [dart.dev/docs](https://dart.dev/docs) | pub | Streams, Completers |
-| **Lua** | [lua.org/manual](https://www.lua.org/manual/5.4/) | [LuaRocks](https://luarocks.org/modules/jeremiahisaacson/copilot-sdk-supercharged) | lua-cjson |
+| **PHP** | [php.net/docs](https://www.php.net/docs.php) | Composer path repository (not on Packagist yet) | PSR-4 |
+| **Kotlin** | [kotlinlang.org/docs](https://kotlinlang.org/docs/home.html) | Gradle from `mavenLocal()` (not on Maven Central yet) | Coroutines, kotlinx.serialization |
+| **Dart** | [dart.dev/docs](https://dart.dev/docs) | `pubspec.yaml` path dependency (not on pub.dev yet) | Streams, Completers |
+| **Lua** | [lua.org/manual](https://www.lua.org/manual/5.4/) | [LuaRocks](https://luarocks.org/modules/jeremiahisaacson/copilot-sdk-supercharged): `luarocks install copilot-sdk-supercharged` | lua-cjson |
 | **Swift** | [swift.org/documentation](https://www.swift.org/documentation/) | Swift Package Manager | Actors, async/await, Codable |
 | **C++** | [cppreference.com](https://en.cppreference.com/) | CMake | nlohmann/json |
 | **C** | [cppreference.com/c](https://en.cppreference.com/c) | CMake | cJSON, pthreads |
-| **Scala** | [docs.scala-lang.org](https://docs.scala-lang.org/) | sbt | circe, Futures |
-| **R** | [cran.r-project.org](https://cran.r-project.org/manuals.html) | CRAN | R6, processx, jsonlite |
-| **Perl** | [perldoc.perl.org](https://perldoc.perl.org/) | CPAN | Moo, IPC::Open3 |
+| **Scala** | [docs.scala-lang.org](https://docs.scala-lang.org/) | sbt `publishLocal` or a `ProjectRef` to a clone | circe, Futures |
+| **R** | [cran.r-project.org](https://cran.r-project.org/manuals.html) | From source | R6, processx, jsonlite |
+| **Perl** | [perldoc.perl.org](https://perldoc.perl.org/) | From a clone (not on CPAN yet) | Moo, IPC::Open3 |
 | **Elixir** | [elixir-lang.org/docs](https://elixir-lang.org/docs.html) | [Hex](https://hex.pm/packages/copilot_sdk_supercharged) | GenServer, Port, Jason |
 | **Shell / Bash** | [gnu.org/software/bash](https://www.gnu.org/software/bash/manual/) | Source | coproc, jq |
-| **Haskell** | [haskell.org/documentation](https://www.haskell.org/documentation/) | Cabal | STM, async, aeson |
+| **Haskell** | [haskell.org/documentation](https://www.haskell.org/documentation/) | Cabal, from a clone (not on Hackage yet) | STM, async, aeson |
 | **Clojure** | [clojure.org/reference](https://clojure.org/reference/reader) | [Clojars](https://clojars.org/net.clojars.jeremiahisaacson/copilot-sdk-supercharged) | core.async, cheshire |
 | **MATLAB** | [mathworks.com/help](https://www.mathworks.com/help/matlab/) | `addpath` | handle classes, Java I/O |
-| **Delphi / Object Pascal** | [docwiki.embarcadero.com](https://docwiki.embarcadero.com/RADStudio/) | Boss or manual | TTask, TEvent |
-| **Ada** | [learn.adacore.com](https://learn.adacore.com/) | Alire | tagged types, tasks |
+| **Delphi / Object Pascal** | [docwiki.embarcadero.com](https://docwiki.embarcadero.com/RADStudio/) | Manual (`delphi/src` on the search path) | TTask, TEvent |
+| **Ada** | [learn.adacore.com](https://learn.adacore.com/) | Alire, pinned to a clone | tagged types, tasks |
 | **V (Vlang)** | [V documentation](https://github.com/vlang/v/blob/master/doc/docs.md) | `import copilot` (`vlang/src`) | spawn, chan |
-| **Crystal** | [crystal-lang.org/docs](https://crystal-lang.org/docs/) | `shards install` | fibers, channels |
-| **OCaml** | [ocaml.org/docs](https://ocaml.org/docs) | `opam install copilot-sdk-supercharged` | Lwt, Yojson |
+| **Crystal** | [crystal-lang.org/docs](https://crystal-lang.org/docs/) | `shards install` with a path dependency | fibers, channels |
+| **OCaml** | [ocaml.org/docs](https://ocaml.org/docs) | `opam install .` from a clone | Lwt, Yojson |
 | **D** | [dlang.org/documentation](https://dlang.org/documentation.html) | `dub.json`: `"copilot-sdk": { "path": "../dlang" }` | std.json, std.process |
 | **COBOL** | [gnucobol.sourceforge.io](https://gnucobol.sourceforge.io/) | GnuCOBOL | STRING/UNSTRING, CALL |
-| **Erlang** | [erlang.org/doc](https://www.erlang.org/doc/) | Rebar3 | gen_server, jsx |
-| **Groovy** | [groovy-lang.org/documentation](https://groovy-lang.org/documentation.html) | Gradle | closures, JsonSlurper |
-| **Nim** | [nim-lang.org/documentation](https://nim-lang.org/documentation.html) | `nimble install copilot_sdk` | asyncdispatch, osproc |
+| **Erlang** | [erlang.org/doc](https://www.erlang.org/doc/) | rebar3 project application (not on Hex) | gen_server, jsx |
+| **Groovy** | [groovy-lang.org/documentation](https://groovy-lang.org/documentation.html) | Gradle from `mavenLocal()` (not on Maven Central yet) | closures, JsonSlurper |
+| **Nim** | [nim-lang.org/documentation](https://nim-lang.org/documentation.html) | `nimble install` from a clone | asyncdispatch, osproc |
 | **Tcl** | [tcl-lang.org/doc](https://www.tcl-lang.org/doc/) | `package require copilot::client` | namespaces, dicts, fileevent |
-| **Visual Basic** | [learn.microsoft.com/visual-basic](https://learn.microsoft.com/en-us/dotnet/visual-basic/) | `dotnet add package CopilotSDK.Supercharged.VB` | Async/Await, Events |
-| **Fortran** | [fortran-lang.org/learn](https://fortran-lang.org/learn/) | [fpm](https://fpm.fortran-lang.org/) | iso_c_binding |
-| **Objective-C** | [developer.apple.com](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ProgrammingWithObjectiveC/) | CocoaPods or SPM | Foundation, NSTask, GCD |
-| **F#** | [fsharp.org](https://fsharp.org/) · [learn.microsoft.com/fsharp](https://learn.microsoft.com/en-us/dotnet/fsharp/) | `dotnet add package CopilotSDK.Supercharged.FSharp` | Async workflows, discriminated unions |
-| **Julia** | [docs.julialang.org](https://docs.julialang.org/) | `Pkg.add("CopilotSDK")` | Tasks, JSON3 |
-| **Zig** | [ziglang.org/documentation](https://ziglang.org/documentation/master/) | `zig fetch` | comptime, allocators |
+| **Visual Basic** | [learn.microsoft.com/visual-basic](https://learn.microsoft.com/en-us/dotnet/visual-basic/) | Project reference (not on NuGet yet) | Async/Await, Events |
+| **Fortran** | [fortran-lang.org/learn](https://fortran-lang.org/learn/) | [fpm](https://fpm.fortran-lang.org/) path dependency | iso_c_binding |
+| **Objective-C** | [developer.apple.com](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ProgrammingWithObjectiveC/) | Local SPM package or CocoaPods `:path` | Foundation, NSTask, GCD |
+| **F#** | [fsharp.org](https://fsharp.org/) · [learn.microsoft.com/fsharp](https://learn.microsoft.com/en-us/dotnet/fsharp/) | Project reference (not on NuGet yet) | Async workflows, discriminated unions |
+| **Julia** | [docs.julialang.org](https://docs.julialang.org/) | `Pkg.add(url=..., subdir="julia", rev="v3.1.1")` | Tasks, JSON3 |
+| **Zig** | [ziglang.org/documentation](https://ziglang.org/documentation/master/) | From a clone (`zig build`) | comptime, allocators |
 | **Solidity** | [docs.soliditylang.org](https://docs.soliditylang.org/) | Build from source: `cd solidity && npm install && npm run build` | TypeScript helpers on top of the Node.js SDK |
 
-The main README's registry badges cover npm, PyPI, crates.io, NuGet, Maven Central, RubyGems, Hex, Clojars, and LuaRocks. For the other SDKs, check that the registry lists the package before you depend on it, or build from source.
+The main README's registry badges cover npm, PyPI, crates.io, NuGet, Maven Central, RubyGems, Hex, Clojars, and LuaRocks. The Hex package is the Elixir SDK. The other additional SDKs aren't in a registry yet, so install them from source or a clone of the repository; see [Installation](Installation).
 
 ## Model providers (BYOK)
 

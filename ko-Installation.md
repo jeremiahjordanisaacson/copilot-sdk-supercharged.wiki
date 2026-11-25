@@ -2,7 +2,7 @@
 
 # 설치
 
-현재 버전: **v3.1.0**(2026-11-24). v3.0.0부터 모든 SDK는 SDK 프로토콜 4를 사용하며, **Copilot CLI 1.0.113 이상**이 필요합니다.
+현재 버전: **v3.1.1**(2026-11-24). v3.0.0부터 모든 SDK는 SDK 프로토콜 4를 사용하며, **Copilot CLI 1.0.113 이상**이 필요합니다.
 
 ## 코어 SDK
 
@@ -31,7 +31,7 @@
 | **Dart** | pub | [`dart/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/dart/README.md) |
 | **Delphi / Object Pascal** | Boss / Manual | [`delphi/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/delphi/README.md) |
 | **Elixir** | `{:copilot_sdk_supercharged, "~> 3.1"}` | [`elixir/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/elixir/README.md) |
-| **Erlang** | Rebar3 | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
+| **Erlang** | `apps/copilot_sdk`(`erlang/src` + `rebar.config` 복사) | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
 | **F#** | `dotnet add package CopilotSDK.Supercharged.FSharp` | [`fsharp/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fsharp/README.md) |
 | **Fortran** | `fpm` | [`fortran/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fortran/README.md) |
 | **Groovy** | Gradle | [`groovy/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/groovy/README.md) |
@@ -57,5 +57,7 @@
 | **V (Vlang)** | `import copilot` (`vlang/src`) | [`vlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/vlang/README.md) |
 | **Visual Basic** | `dotnet add package CopilotSDK.Supercharged.VB` | [`visualbasic/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/visualbasic/README.md) |
 | **Zig** | `zig fetch` | [`zig/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/zig/README.md) |
+
+Erlang SDK는 Hex에 게시되어 있지 않습니다(Hex의 `copilot_sdk_supercharged` 패키지는 Elixir SDK입니다). 릴리스 태그(예: `v3.1.1`)의 `erlang/src`와 `erlang/rebar.config`를 rebar3 프로젝트의 `apps/copilot_sdk`에 복사하세요.
 
 표에 명령 대신 도구 이름(예: CMake, Gradle, Source)이 적혀 있으면 해당 SDK README의 설정 단계를 따르세요. 이 명령들의 기준은 [README](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/README.md#available-sdks)의 "Available SDKs" 표입니다.

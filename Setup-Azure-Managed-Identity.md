@@ -65,7 +65,7 @@ go get github.com/Azure/azure-sdk-for-go/sdk/azidentity
 <dependency>
     <groupId>io.github.jeremiahjordanisaacson</groupId>
     <artifactId>copilot-sdk-supercharged</artifactId>
-    <version>3.1.0</version>
+    <version>3.1.1</version>
 </dependency>
 
 <dependency>

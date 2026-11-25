@@ -21,7 +21,7 @@ The RubyGems and crates.io workflows have a `dry_run` input that checks that the
 Every publish workflow except npm and PyPI runs [`actions/attest-build-provenance`](https://github.com/actions/attest-build-provenance) to create a [SLSA](https://slsa.dev/) build provenance attestation for the artifact it builds. The attestation proves the file was built by this repository's GitHub Actions workflow. Verify a downloaded package with the GitHub CLI, for example the RubyGems package:
 
 ```bash
-gh attestation verify copilot-sdk-supercharged-3.1.0.gem \
+gh attestation verify copilot-sdk-supercharged-3.1.1.gem \
   --repo jeremiahjordanisaacson/copilot-sdk-supercharged
 ```
 

@@ -2,7 +2,7 @@
 
 # 安装
 
-当前版本：**v3.1.0**（2026-11-24）。从 v3.0.0 起，所有 SDK 都使用 SDK 协议 4，并且需要 **Copilot CLI 1.0.113 或更高版本**。
+当前版本：**v3.1.1**（2026-11-24）。从 v3.0.0 起，所有 SDK 都使用 SDK 协议 4，并且需要 **Copilot CLI 1.0.113 或更高版本**。
 
 ## 核心 SDK
 
@@ -31,7 +31,7 @@
 | **Dart** | pub | [`dart/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/dart/README.md) |
 | **Delphi / Object Pascal** | Boss / Manual | [`delphi/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/delphi/README.md) |
 | **Elixir** | `{:copilot_sdk_supercharged, "~> 3.1"}` | [`elixir/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/elixir/README.md) |
-| **Erlang** | Rebar3 | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
+| **Erlang** | `apps/copilot_sdk`（复制 `erlang/src` + `rebar.config`） | [`erlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/erlang/README.md) |
 | **F#** | `dotnet add package CopilotSDK.Supercharged.FSharp` | [`fsharp/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fsharp/README.md) |
 | **Fortran** | `fpm` | [`fortran/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/fortran/README.md) |
 | **Groovy** | Gradle | [`groovy/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/groovy/README.md) |
@@ -57,5 +57,7 @@
 | **V (Vlang)** | `import copilot` (`vlang/src`) | [`vlang/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/vlang/README.md) |
 | **Visual Basic** | `dotnet add package CopilotSDK.Supercharged.VB` | [`visualbasic/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/visualbasic/README.md) |
 | **Zig** | `zig fetch` | [`zig/`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/zig/README.md) |
+
+Erlang SDK 未发布到 Hex（Hex 上的 `copilot_sdk_supercharged` 包是 Elixir SDK）。请将发布标签（例如 `v3.1.1`）中的 `erlang/src` 和 `erlang/rebar.config` 复制到 rebar3 项目的 `apps/copilot_sdk` 目录。
 
 如果表中列出的是工具而不是命令（例如 CMake、Gradle 或 Source），请按照对应 SDK README 中的设置步骤操作。这些命令以 [README](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/README.md#available-sdks) 中的“Available SDKs”表为准。

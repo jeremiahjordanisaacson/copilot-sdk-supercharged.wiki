@@ -4,7 +4,7 @@
 
 ## 현재 버전은 무엇인가요?
 
-**v3.1.0**(2026-11-24)입니다. v3.0.0에서 40개 SDK가 모두 SDK 프로토콜 4로 전환되었으므로, 모든 SDK에 Copilot CLI 1.0.113 이상이 필요합니다. 자세한 내용은 [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md)를 참조하세요.
+**v3.1.1**(2026-11-24)입니다. v3.0.0에서 40개 SDK가 모두 SDK 프로토콜 4로 전환되었으므로, 모든 SDK에 Copilot CLI 1.0.113 이상이 필요합니다. 자세한 내용은 [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md)를 참조하세요.
 
 ## v2.x를 사용 중입니다. 어떻게 업그레이드하나요?
 

@@ -2,7 +2,7 @@
 
 # はじめに
 
-このガイドは **v3.1.0**（2026-11-24）を対象としています。v3.0.0 以降、すべての SDK は SDK プロトコル 4 を使用し、**Copilot CLI 1.0.113 以降**が必要です。
+このガイドは **v3.1.1**（2026-11-24）を対象としています。v3.0.0 以降、すべての SDK は SDK プロトコル 4 を使用し、**Copilot CLI 1.0.113 以降**が必要です。
 
 > **v2.x からアップグレードしますか？** [v2 の破壊的変更ガイド](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/v2-breaking-changes.md)に従ってください。
 

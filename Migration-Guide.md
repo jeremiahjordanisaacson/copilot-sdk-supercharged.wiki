@@ -4,6 +4,7 @@ This page covers:
 
 - [Migrating from v2.x to v3.x](#migrating-from-v2x-to-v3x) (breaking for the core SDKs)
 - [Migrating from v3.0 to v3.1](#migrating-from-v30-to-v31) (no breaking changes)
+- [Migrating from v3.1.0 to v3.1.1](#migrating-from-v310-to-v311) (fix release; changes only in Erlang and Elixir)
 - [Moving between the upstream SDK and Supercharged](#moving-between-the-upstream-sdk-and-supercharged)
 - [Version compatibility](#version-compatibility)
 
@@ -155,6 +156,26 @@ v3.1.0 has no breaking changes; existing handlers compile and behave as before. 
 - **Image answers in Rust, Haskell, and Ada** use a new type and handler option so text-only handlers stay unchanged: `UserInputImageResponse` with `on_user_input_request_with_images` (Rust), `UserInputImageResponse` with `scOnUserInputImageRequest` and `rscOnUserInputImageRequest` (Haskell), and `User_Input_Image_Response` with `On_User_Input_Image_Request` (Ada).
 - **User input request types gained fields** (request ID, image constraints, and `_meta`). Code that builds a request value itself, such as a Rust struct literal or a Haskell positional pattern in tests, must account for them.
 - **Ask-user handlers:** Objective-C, Crystal, Nim, V, D, MATLAB, COBOL, F#, OCaml, Fortran, Shell, Tcl, Julia, and Zig gained an ask-user handler option, and Visual Basic, Ada, Delphi, and Erlang now route `userInput.request` to their existing handler.
+
+## Migrating from v3.1.0 to v3.1.1
+
+v3.1.1 is a fix release with no API changes outside the Erlang and Elixir SDKs. For the other 38 SDKs, update the version and you're done.
+
+**Erlang:**
+
+- The JSON-RPC process (`copilot_jsonrpc`) now opens and owns the CLI port, so the SDK completes the handshake with a real Copilot CLI. Earlier 3.x releases never could.
+- Permissions use SDK protocol 4. With an `on_permission_request` handler, the SDK sends `permissions.request` and answers `permission.requested` events with `session.permissions.handlePendingPermissionRequest`. `copilot_types:permission_result/1,2` returns the protocol 4 kinds (`approve_once`, `approve_for_session`, `reject`, `{reject, Feedback}`, `user_not_available`, and `no_result`). `approved` and `denied` still work as aliases of `approve_once` and `reject`; `denied` used to send the kind `"denied"`.
+- The new `on_exit_plan_mode_request` session option answers plan approval requests for its own session. Before this release, such a request crashed the handler.
+- User input requests go to the handler of the session that asked.
+- New client options: `env` (environment for the CLI process) and `cwd` (its working directory). `github_token` reaches the CLI through the `COPILOT_SDK_AUTH_TOKEN` environment variable, never the command line.
+- The SDK isn't on Hex. Install it as a rebar3 project application from the v3.1.1 tag; see [Installation](Installation).
+
+**Elixir:**
+
+- `Copilot.JsonRpcClient` now opens and owns the CLI port, so the first request no longer hangs.
+- A CLI exit, timeout, or stopped client returns an error tuple, and with `auto_start: true` the next call starts a new CLI.
+
+**Install instructions:** if you installed an SDK by following its README before v3.1.1, check the steps again. SDKs that aren't in a registry yet now document installing from a clone, and Java (3.1.1) and Rust (`"3.1"`) pin the current version. See [Installation](Installation).
 
 ## Moving between the upstream SDK and Supercharged
 

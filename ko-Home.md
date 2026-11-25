@@ -6,11 +6,16 @@
 
 > **전 세계 100,000명 이상의 개발자가 신뢰하고 있으며, 그 수는 매일 늘어나고 있습니다.**
 
-**최신 릴리스: [v3.1.0](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0) (2026-11-24).** 모든 SDK는 v3.0.0에서 도입된 SDK 프로토콜 4를 사용하며, Copilot CLI 1.0.113 이상이 필요합니다.
+**최신 릴리스: [v3.1.1](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.1) (2026-11-24).** 모든 SDK는 v3.0.0에서 도입된 SDK 프로토콜 4를 사용하며, Copilot CLI 1.0.113 이상이 필요합니다.
 
 ## 무엇인가요?
 
 GitHub Copilot SDK는 Copilot CLI를 구동하는 것과 동일한 엔진, 즉 프로덕션에서 검증된 에이전트 런타임을 프로그래밍 방식으로 호출할 수 있게 해 줍니다. 에이전트의 동작을 정의하면 계획 수립, 도구 호출, 파일 편집 등은 Copilot이 처리합니다. 이 **Supercharged** 에디션은 공식 SDK를 4개 언어에서 **40개 언어**로 확장합니다.
+
+## v3.1.1의 변경 사항
+
+- **Erlang 및 Elixir**: 두 SDK 모두 이제 실제 Copilot CLI와 핸드셰이크를 완료합니다(이전에는 Elixir에서 첫 요청이 응답 없이 멈췄습니다). Erlang은 SDK 프로토콜 4 방식의 권한 처리도 지원하며, 새 `on_exit_plan_mode_request` 옵션이 추가되었습니다.
+- **설치 안내**: SDK별 README의 설치 안내를 수정했습니다(예: Java 안내는 이제 버전 3.1.1을 사용합니다).
 
 ## v3.1.0의 새로운 기능
 

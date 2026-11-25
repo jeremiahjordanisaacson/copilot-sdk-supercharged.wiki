@@ -2,7 +2,7 @@
 
 # 入门指南
 
-本指南适用于 **v3.1.0**（2026-11-24）。从 v3.0.0 起，所有 SDK 都使用 SDK 协议 4，并且需要 **Copilot CLI 1.0.113 或更高版本**。
+本指南适用于 **v3.1.1**（2026-11-24）。从 v3.0.0 起，所有 SDK 都使用 SDK 协议 4，并且需要 **Copilot CLI 1.0.113 或更高版本**。
 
 > **从 v2.x 升级？** 请按照 [v2 重大变更指南](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/v2-breaking-changes.md)进行迁移。
 

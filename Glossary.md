@@ -1,6 +1,6 @@
 # Glossary
 
-Terms used across the wiki and the SDK docs, current as of v3.1.0.
+Terms used across the wiki and the SDK docs, current as of v3.1.1.
 
 | Term | Definition |
 |------|-----------|
@@ -14,7 +14,7 @@ Terms used across the wiki and the SDK docs, current as of v3.1.0.
 | **Compaction** | Summarizing older conversation history so a long session fits in the model's context window. Infinite sessions compact in the background and emit `session.compaction_start` and `session.compaction_complete`. |
 | **Context window** | The maximum number of tokens a model can process in one request. |
 | **Core SDKs** | Node.js, Python, Go, and .NET. They carry upstream's Microsoft Copilot SDK 2.0 code: explicit client mode, grouped session options, and in-process hosting by default. |
-| **Coverage check** | `scripts/verify-sdk-coverage.mjs`, the parity gate. It checks each of the 36 additional SDKs for 13 required RPC methods, 87 features, and an SDK protocol 4 constant. |
+| **Coverage check** | `scripts/verify-sdk-coverage.mjs`, the parity gate. It checks each of the 36 additional SDKs for 13 required RPC methods, 87 features, and an SDK protocol 4 constant. The "CI: SDK Feature Parity" workflow runs it on every pull request and push to main. |
 | **E2E** | End-to-end tests that run an SDK against a real Copilot CLI while the replay proxy answers model requests from recorded snapshots. |
 | **Elicitation** | A request for structured input (a form or a URL) that the runtime sends to your app on behalf of the agent or an MCP server. Since v3.1.0, handlers in the SDKs that dispatch elicitation requests receive the runtime's `requestId` and `_meta`. |
 | **Envelope** | The fields every session event shares: `id`, `timestamp`, `parentId`, `type`, `data`, and the optional `agentId` and `ephemeral`. See [Event Envelope Schema](Event-Envelope-Schema). |

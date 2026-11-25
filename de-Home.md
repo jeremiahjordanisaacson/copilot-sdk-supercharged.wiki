@@ -6,11 +6,16 @@ Willkommen im offiziellen Wiki von **copilot-sdk-supercharged**: 40 Sprachen, ei
 
 > **Über 100.000 Entwickler weltweit vertrauen darauf, und es werden täglich mehr.**
 
-**Aktuelles Release: [v3.1.0](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0) (2026-11-24).** Alle SDKs nutzen das mit v3.0.0 eingeführte SDK-Protokoll 4 und benötigen Copilot CLI 1.0.113 oder neuer.
+**Aktuelles Release: [v3.1.1](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.1) (2026-11-24).** Alle SDKs nutzen das mit v3.0.0 eingeführte SDK-Protokoll 4 und benötigen Copilot CLI 1.0.113 oder neuer.
 
 ## Was ist das?
 
 Das GitHub Copilot SDK stellt dieselbe Engine bereit, die auch Copilot CLI antreibt: eine produktionserprobte Agenten-Laufzeitumgebung, die Sie programmatisch aufrufen können. Sie legen das Verhalten des Agenten fest, und Copilot übernimmt Planung, Tool-Aufrufe, Dateiänderungen und vieles mehr. Diese **Supercharged**-Edition erweitert das offizielle SDK von 4 auf **40 Sprachen**.
+
+## Neu in v3.1.1
+
+- **Erlang und Elixir**: Beide SDKs schließen jetzt den Handshake mit einer echten Copilot CLI ab (in Elixir blieb bisher die erste Anfrage hängen). Erlang verarbeitet Berechtigungen außerdem nach SDK-Protokoll 4 und bietet die neue Option `on_exit_plan_mode_request`.
+- **Installationsanleitungen**: Die Installationsschritte in den READMEs der SDKs wurden korrigiert; die Java-Anleitung verwendet jetzt zum Beispiel Version 3.1.1.
 
 ## Neu in v3.1.0
 
