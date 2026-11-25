@@ -1,5 +1,9 @@
 # Changelog
   
+  ## v3.1.0 (2026-11-25)
+  
+  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0) for full details.
+  
   ## v3.0.0 (2026-11-23)
   
   See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.0.0) for full details.
