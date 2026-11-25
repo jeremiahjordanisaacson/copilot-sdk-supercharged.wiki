@@ -2,29 +2,20 @@
 
 Session lifecycle hooks let you respond to session start and end events. Use them to:
 
-- Initialize context when sessions begin
-- Clean up resources when sessions end
-- Track session metrics and analytics
-- Configure session behavior dynamically
+* Initialize context when sessions begin
+* Clean up resources when sessions end
+* Track session metrics and analytics
+* Configure session behavior dynamically
 
-## Session Start Hook {#session-start}
+## Session start hook
 
 The `onSessionStart` hook is called when a session begins (new or resumed).
 
-### Hook Signature
+### Hook signature
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
-<!-- docs-validate: hidden -->
-```ts
-import type { SessionStartHookInput, HookInvocation, SessionStartHookOutput } from "@github/copilot-sdk";
-type SessionStartHandler = (
-  input: SessionStartHookInput,
-  invocation: HookInvocation
-) => Promise<SessionStartHookOutput | null | undefined>;
-```
-<!-- /docs-validate: hidden -->
 ```typescript
 type SessionStartHandler = (
   input: SessionStartHookInput,
@@ -37,17 +28,6 @@ type SessionStartHandler = (
 <details>
 <summary><strong>Python</strong></summary>
 
-<!-- docs-validate: hidden -->
-```python
-from copilot.session import SessionStartHookInput, SessionStartHookOutput
-from typing import Callable, Awaitable
-
-SessionStartHandler = Callable[
-    [SessionStartHookInput, dict[str, str]],
-    Awaitable[SessionStartHookOutput | None]
-]
-```
-<!-- /docs-validate: hidden -->
 ```python
 SessionStartHandler = Callable[
     [SessionStartHookInput, dict[str, str]],
@@ -60,20 +40,6 @@ SessionStartHandler = Callable[
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
-```go
-package main
-
-import copilot "github.com/github/copilot-sdk/go"
-
-type SessionStartHandler func(
-    input copilot.SessionStartHookInput,
-    invocation copilot.HookInvocation,
-) (*copilot.SessionStartHookOutput, error)
-
-func main() {}
-```
-<!-- /docs-validate: hidden -->
 ```go
 type SessionStartHandler func(
     input SessionStartHookInput,
@@ -86,15 +52,6 @@ type SessionStartHandler func(
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
-```csharp
-using GitHub.Copilot.SDK;
-
-public delegate Task<SessionStartHookOutput?> SessionStartHandler(
-    SessionStartHookInput input,
-    HookInvocation invocation);
-```
-<!-- /docs-validate: hidden -->
 ```csharp
 public delegate Task<SessionStartHookOutput?> SessionStartHandler(
     SessionStartHookInput input,
@@ -107,9 +64,12 @@ public delegate Task<SessionStartHookOutput?> SessionStartHandler(
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.json.*;
-
-SessionStartHandler sessionStartHandler;
+// Pass a SessionHooks.HookHandler to new SessionHooks().onSessionStart(...).
+// Input and output are JSON-shaped maps; return null for no changes.
+@FunctionalInterface
+public interface HookHandler {
+    Map<String, Object> handle(Map<String, Object> input, String sessionId) throws Exception;
+}
 ```
 
 </details>
@@ -120,8 +80,8 @@ SessionStartHandler sessionStartHandler;
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `timestamp` | number | Unix timestamp when the hook was triggered |
-| `cwd` | string | Current working directory |
+| `timestamp` | SDK timestamp type | When the hook was triggered |
+| `workingDirectory` | string | Current working directory |
 | `source` | `"startup"` \| `"resume"` \| `"new"` | How the session was started |
 | `initialPrompt` | string \| undefined | The initial prompt if provided |
 
@@ -134,28 +94,30 @@ SessionStartHandler sessionStartHandler;
 
 ### Examples
 
-#### Add Project Context at Start
+#### Add project context at start
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onSessionStart: async (input, invocation) => {
-      console.log(`Session ${invocation.sessionId} started (${input.source})`);
-      
-      const projectInfo = await detectProjectType(input.cwd);
-      
-      return {
-        additionalContext: `
+    hooks: {
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                console.log(`Session ${invocation.sessionId} started (${input.source})`);
+
+                const projectInfo = await detectProjectType(input.workingDirectory);
+
+                return {
+                    additionalContext: `
 This is a ${projectInfo.type} project.
 Main language: ${projectInfo.language}
 Package manager: ${projectInfo.packageManager}
         `.trim(),
-      };
+                };
+            },
+        },
     },
-  },
 });
 ```
 
@@ -165,85 +127,96 @@ Package manager: ${projectInfo.packageManager}
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
 from copilot.session import PermissionHandler
 
-async def on_session_start(input_data, invocation):
-    print(f"Session {invocation['session_id']} started ({input_data['source']})")
-    
-    project_info = await detect_project_type(input_data["cwd"])
-    
-    return {
-        "additionalContext": f"""
-This is a {project_info['type']} project.
-Main language: {project_info['language']}
-Package manager: {project_info['packageManager']}
-        """.strip()
-    }
+async def create_project_session(client: CopilotClient, detect_project_type):
+    async def on_session_start(input_data, invocation):
+        print(f"Session {invocation['session_id']} started ({input_data['source']})")
 
-session = await client.create_session(on_permission_request=PermissionHandler.approve_all, hooks={"on_session_start": on_session_start})
+        project_info = await detect_project_type(input_data["workingDirectory"])
+
+        return {
+            "additionalContext": f"""
+This is a {project_info["type"]} project.
+Main language: {project_info["language"]}
+Package manager: {project_info["packageManager"]}
+            """.strip()
+        }
+
+    return await client.create_session(
+        permissions={"on_request": PermissionHandler.approve_all},
+        hooks={"handlers": {"on_session_start": on_session_start}},
+    )
 ```
 
 </details>
 
-#### Handle Session Resume
+#### Handle session resume
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onSessionStart: async (input, invocation) => {
-      if (input.source === "resume") {
-        // Load previous session state
-        const previousState = await loadSessionState(invocation.sessionId);
-        
-        return {
-          additionalContext: `
+    hooks: {
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                if (input.source === "resume") {
+                    // Load previous session state
+                    const previousState = await loadSessionState(invocation.sessionId);
+
+                    return {
+                        additionalContext: `
 Session resumed. Previous context:
 - Last topic: ${previousState.lastTopic}
 - Open files: ${previousState.openFiles.join(", ")}
           `.trim(),
-        };
-      }
-      return null;
+                    };
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-#### Load User Preferences
+#### Load user preferences
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onSessionStart: async () => {
-      const preferences = await loadUserPreferences();
-      
-      const contextParts = [];
-      
-      if (preferences.language) {
-        contextParts.push(`Preferred language: ${preferences.language}`);
-      }
-      if (preferences.codeStyle) {
-        contextParts.push(`Code style: ${preferences.codeStyle}`);
-      }
-      if (preferences.verbosity === "concise") {
-        contextParts.push("Keep responses brief and to the point.");
-      }
-      
-      return {
-        additionalContext: contextParts.join("\n"),
-      };
+    hooks: {
+        handlers: {
+            onSessionStart: async () => {
+                const preferences = await loadUserPreferences();
+
+                const contextParts = [];
+
+                if (preferences.language) {
+                    contextParts.push(`Preferred language: ${preferences.language}`);
+                }
+                if (preferences.codeStyle) {
+                    contextParts.push(`Code style: ${preferences.codeStyle}`);
+                }
+                if (preferences.verbosity === "concise") {
+                    contextParts.push("Keep responses brief and to the point.");
+                }
+
+                return {
+                    additionalContext: contextParts.join("\n"),
+                };
+            },
+        },
     },
-  },
 });
 ```
 
----
-
-## Session End Hook {#session-end}
+## Session end hook
 
 The `onSessionEnd` hook is called when a session ends.
 
-### Hook Signature
+A standalone SDK session remains active between prompts. Completing a prompt does not end the session; disconnect or dispose the session to run its end hook.
+
+This callback runs whenever the session ends. Declarative `sessionEnd` hooks discovered from user configuration, settings, repositories, or plugins run only after the session's first prompt (or the first prompt after a resume) has fired its `sessionStart` hooks. Explicit `hooks.directories` and managed-policy hooks run on every session end.
+
+### Hook signature
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
@@ -260,17 +233,6 @@ type SessionEndHandler = (
 <details>
 <summary><strong>Python</strong></summary>
 
-<!-- docs-validate: hidden -->
-```python
-from copilot.session import SessionEndHookInput
-from typing import Callable, Awaitable
-
-SessionEndHandler = Callable[
-    [SessionEndHookInput, dict[str, str]],
-    Awaitable[None]
-]
-```
-<!-- /docs-validate: hidden -->
 ```python
 SessionEndHandler = Callable[
     [SessionEndHookInput, dict[str, str]],
@@ -283,20 +245,6 @@ SessionEndHandler = Callable[
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
-```go
-package main
-
-import copilot "github.com/github/copilot-sdk/go"
-
-type SessionEndHandler func(
-    input copilot.SessionEndHookInput,
-    invocation copilot.HookInvocation,
-) error
-
-func main() {}
-```
-<!-- /docs-validate: hidden -->
 ```go
 type SessionEndHandler func(
     input SessionEndHookInput,
@@ -321,9 +269,12 @@ public delegate Task<SessionEndHookOutput?> SessionEndHandler(
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.json.*;
-
-SessionEndHandler sessionEndHandler;
+// Pass a SessionHooks.HookHandler to new SessionHooks().onSessionEnd(...).
+// Input and output are JSON-shaped maps; return null for no changes.
+@FunctionalInterface
+public interface HookHandler {
+    Map<String, Object> handle(Map<String, Object> input, String sessionId) throws Exception;
+}
 ```
 
 </details>
@@ -332,13 +283,13 @@ SessionEndHandler sessionEndHandler;
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `timestamp` | number | Unix timestamp when the hook was triggered |
-| `cwd` | string | Current working directory |
+| `timestamp` | SDK timestamp type | When the hook was triggered |
+| `workingDirectory` | string | Current working directory |
 | `reason` | string | Why the session ended (see below) |
 | `finalMessage` | string \| undefined | The last message from the session |
 | `error` | string \| undefined | Error message if session ended due to error |
 
-#### End Reasons
+#### End reasons
 
 | Reason | Description |
 |--------|-------------|
@@ -358,34 +309,36 @@ SessionEndHandler sessionEndHandler;
 
 ### Examples
 
-#### Track Session Metrics
+#### Track session metrics
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
-const sessionStartTimes = new Map<string, number>();
+const sessionStartTimes = new Map<string, Date>();
 
 const session = await client.createSession({
-  hooks: {
-    onSessionStart: async (input, invocation) => {
-      sessionStartTimes.set(invocation.sessionId, input.timestamp);
-      return null;
+    hooks: {
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                sessionStartTimes.set(invocation.sessionId, input.timestamp);
+                return null;
+            },
+            onSessionEnd: async (input, invocation) => {
+                const startTime = sessionStartTimes.get(invocation.sessionId);
+                const duration = startTime ? input.timestamp.getTime() - startTime.getTime() : 0;
+
+                await recordMetrics({
+                    sessionId: invocation.sessionId,
+                    duration,
+                    endReason: input.reason,
+                });
+
+                sessionStartTimes.delete(invocation.sessionId);
+                return null;
+            },
+        },
     },
-    onSessionEnd: async (input, invocation) => {
-      const startTime = sessionStartTimes.get(invocation.sessionId);
-      const duration = startTime ? input.timestamp - startTime : 0;
-      
-      await recordMetrics({
-        sessionId: invocation.sessionId,
-        duration,
-        endReason: input.reason,
-      });
-      
-      sessionStartTimes.delete(invocation.sessionId);
-      return null;
-    },
-  },
 });
 ```
 
@@ -395,139 +348,198 @@ const session = await client.createSession({
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
 from copilot.session import PermissionHandler
 
-session_start_times = {}
+async def create_instrumented_session(client: CopilotClient, record_metrics):
+    session_start_times = {}
 
-async def on_session_start(input_data, invocation):
-    session_start_times[invocation["session_id"]] = input_data["timestamp"]
-    return None
+    async def on_session_start(input_data, invocation):
+        session_start_times[invocation["session_id"]] = input_data["timestamp"]
+        return None
 
-async def on_session_end(input_data, invocation):
-    start_time = session_start_times.get(invocation["session_id"])
-    duration = input_data["timestamp"] - start_time if start_time else 0
-    
-    await record_metrics({
-        "session_id": invocation["session_id"],
-        "duration": duration,
-        "end_reason": input_data["reason"],
-    })
-    
-    session_start_times.pop(invocation["session_id"], None)
-    return None
+    async def on_session_end(input_data, invocation):
+        start_time = session_start_times.get(invocation["session_id"])
+        duration = (
+            (input_data["timestamp"] - start_time).total_seconds() * 1000
+            if start_time
+            else 0
+        )
 
-session = await client.create_session(on_permission_request=PermissionHandler.approve_all, hooks={
-        "on_session_start": on_session_start,
-        "on_session_end": on_session_end,
-    })
+        await record_metrics(
+            {
+                "session_id": invocation["session_id"],
+                "duration": duration,
+                "end_reason": input_data["reason"],
+            }
+        )
+
+        session_start_times.pop(invocation["session_id"], None)
+        return None
+
+    return await client.create_session(
+        permissions={"on_request": PermissionHandler.approve_all},
+        hooks={
+            "handlers": {
+                "on_session_start": on_session_start,
+                "on_session_end": on_session_end,
+            }
+        },
+    )
 ```
 
 </details>
 
-#### Clean Up Resources
+#### Clean up resources
 
 ```typescript
 const sessionResources = new Map<string, { tempFiles: string[] }>();
 
 const session = await client.createSession({
-  hooks: {
-    onSessionStart: async (input, invocation) => {
-      sessionResources.set(invocation.sessionId, { tempFiles: [] });
-      return null;
+    hooks: {
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                sessionResources.set(invocation.sessionId, { tempFiles: [] });
+                return null;
+            },
+            onSessionEnd: async (input, invocation) => {
+                const resources = sessionResources.get(invocation.sessionId);
+
+                if (resources) {
+                    // Clean up temp files
+                    for (const file of resources.tempFiles) {
+                        await fs.unlink(file).catch(() => {});
+                    }
+                    sessionResources.delete(invocation.sessionId);
+                }
+
+                console.log(`Session ${invocation.sessionId} ended: ${input.reason}`);
+                return null;
+            },
+        },
     },
-    onSessionEnd: async (input, invocation) => {
-      const resources = sessionResources.get(invocation.sessionId);
-      
-      if (resources) {
-        // Clean up temp files
-        for (const file of resources.tempFiles) {
-          await fs.unlink(file).catch(() => {});
-        }
-        sessionResources.delete(invocation.sessionId);
-      }
-      
-      console.log(`Session ${invocation.sessionId} ended: ${input.reason}`);
-      return null;
-    },
-  },
 });
 ```
 
-#### Save Session State for Resume
+#### Save session state for resume
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onSessionEnd: async (input, invocation) => {
-      if (input.reason !== "error") {
-        // Save state for potential resume
-        await saveSessionState(invocation.sessionId, {
-          endTime: input.timestamp,
-          cwd: input.cwd,
-          reason: input.reason,
-        });
-      }
-      return null;
+    hooks: {
+        handlers: {
+            onSessionEnd: async (input, invocation) => {
+                if (input.reason !== "error") {
+                    // Save state for potential resume
+                    await saveSessionState(invocation.sessionId, {
+                        endTime: input.timestamp,
+                        cwd: input.workingDirectory,
+                        reason: input.reason,
+                    });
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-#### Log Session Summary
+#### Log session summary
 
 ```typescript
-const sessionData: Record<string, { prompts: number; tools: number; startTime: number }> = {};
+const sessionData: Record<string, { prompts: number; tools: number; startTime: Date }> = {};
 
 const session = await client.createSession({
-  hooks: {
-    onSessionStart: async (input, invocation) => {
-      sessionData[invocation.sessionId] = { 
-        prompts: 0, 
-        tools: 0, 
-        startTime: input.timestamp 
-      };
-      return null;
-    },
-    onUserPromptSubmitted: async (_, invocation) => {
-      sessionData[invocation.sessionId].prompts++;
-      return null;
-    },
-    onPreToolUse: async (_, invocation) => {
-      sessionData[invocation.sessionId].tools++;
-      return { permissionDecision: "allow" };
-    },
-    onSessionEnd: async (input, invocation) => {
-      const data = sessionData[invocation.sessionId];
-      console.log(`
+    hooks: {
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                sessionData[invocation.sessionId] = {
+                    prompts: 0,
+                    tools: 0,
+                    startTime: input.timestamp,
+                };
+                return null;
+            },
+            onUserPromptSubmitted: async (_, invocation) => {
+                sessionData[invocation.sessionId].prompts++;
+                return null;
+            },
+            onPreToolUse: async (_, invocation) => {
+                sessionData[invocation.sessionId].tools++;
+                return { permissionDecision: "allow" };
+            },
+            onSessionEnd: async (input, invocation) => {
+                const data = sessionData[invocation.sessionId];
+                console.log(
+                    `
 Session Summary:
   ID: ${invocation.sessionId}
-  Duration: ${(input.timestamp - data.startTime) / 1000}s
+  Duration: ${(input.timestamp.getTime() - data.startTime.getTime()) / 1000}s
   Prompts: ${data.prompts}
   Tool calls: ${data.tools}
   End reason: ${input.reason}
-      `.trim());
-      
-      delete sessionData[invocation.sessionId];
-      return null;
+      `.trim(),
+                );
+
+                delete sessionData[invocation.sessionId];
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-## Best Practices
+## Agent stop hook
+
+The agent stop hook runs when the top-level agent naturally reaches the end of a turn. It is separate from `onSessionEnd`: the session remains active, and the hook can request another agent turn.
+
+| Language | Handler |
+|----------|---------|
+| Node.js / TypeScript | `onAgentStop` |
+| Python | `on_agent_stop` |
+| Go | `OnAgentStop` |
+| .NET | `OnAgentStop` |
+| Rust | The `agentStop` hook type in the callback you pass to `register_hooks_handler` |
+| Java | Not available: this repository's Java `SessionHooks` has no agent stop handler |
+
+### Input
+
+The public member names follow each language's casing conventions. Rust hooks receive the raw input as a `serde_json::Value`:
+
+| Meaning | Node.js / Python | Go / .NET | Rust |
+|---------|------------------|-----------|------|
+| Why the agent stopped, such as `end_turn` | `stopReason` | `StopReason` | `input["stopReason"]` |
+| Path to the on-disk session transcript | `transcriptPath` | `TranscriptPath` | `input["transcriptPath"]` |
+| Whether an earlier block decision already forced this continuation | `stopHookActive` | `StopHookActive` | `input["stopHookActive"]` |
+
+### Output
+
+Return no output to let the agent stop. Return a block decision to enqueue another user message and continue:
+
+```json
+{
+  "decision": "block",
+  "reason": "Run the final validation and fix any failures."
+}
+```
+
+The `reason` is the message that is enqueued: the agent receives it as its next prompt, so write it as an instruction to the agent. It must be non-empty. A block decision without a `reason`, or with an empty one, lets the agent stop.
+
+Use the active-stop member listed above to avoid repeatedly blocking an agent that has already continued because of this hook. The runtime also caps consecutive block decisions.
+
+## Best practices
 
 1. **Keep `onSessionStart` fast** - Users are waiting for the session to be ready.
 
-2. **Handle all end reasons** - Don't assume sessions end cleanly; handle errors and aborts.
+1. **Handle all end reasons** - Don't assume sessions end cleanly; handle errors and aborts.
 
-3. **Clean up resources** - Use `onSessionEnd` to free any resources allocated during the session.
+1. **Clean up resources** - Use `onSessionEnd` to free any resources allocated during the session.
 
-4. **Store minimal state** - If tracking session data, keep it lightweight.
+1. **Store minimal state** - If tracking session data, keep it lightweight.
 
-5. **Make cleanup idempotent** - `onSessionEnd` might not be called if the process crashes.
+1. **Make cleanup idempotent** - `onSessionEnd` might not be called if the process crashes.
 
-## See Also
+## See also
 
-- [Hooks Overview](./index.md)
-- [Error Handling Hook](./error-handling.md)
-- [Debugging Guide](../troubleshooting/debugging.md)
+* [Hooks Overview](Hooks)
+* [Error Handling Hook](Hooks-Error-Handling)
+* [Debugging Guide](Debugging)

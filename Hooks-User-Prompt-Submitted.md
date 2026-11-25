@@ -2,25 +2,16 @@
 
 The `onUserPromptSubmitted` hook is called when a user submits a message. Use it to:
 
-- Modify or enhance user prompts
-- Add context before processing
-- Filter or validate user input
-- Implement prompt templates
+* Modify or enhance user prompts
+* Add context before processing
+* Filter or validate user input
+* Implement prompt templates
 
-## Hook Signature
+## Hook signature
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
-<!-- docs-validate: hidden -->
-```ts
-import type { UserPromptSubmittedHookInput, HookInvocation, UserPromptSubmittedHookOutput } from "@github/copilot-sdk";
-type UserPromptSubmittedHandler = (
-  input: UserPromptSubmittedHookInput,
-  invocation: HookInvocation
-) => Promise<UserPromptSubmittedHookOutput | null | undefined>;
-```
-<!-- /docs-validate: hidden -->
 ```typescript
 type UserPromptSubmittedHandler = (
   input: UserPromptSubmittedHookInput,
@@ -33,17 +24,6 @@ type UserPromptSubmittedHandler = (
 <details>
 <summary><strong>Python</strong></summary>
 
-<!-- docs-validate: hidden -->
-```python
-from copilot.session import UserPromptSubmittedHookInput, UserPromptSubmittedHookOutput
-from typing import Callable, Awaitable
-
-UserPromptSubmittedHandler = Callable[
-    [UserPromptSubmittedHookInput, dict[str, str]],
-    Awaitable[UserPromptSubmittedHookOutput | None]
-]
-```
-<!-- /docs-validate: hidden -->
 ```python
 UserPromptSubmittedHandler = Callable[
     [UserPromptSubmittedHookInput, dict[str, str]],
@@ -56,20 +36,6 @@ UserPromptSubmittedHandler = Callable[
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
-```go
-package main
-
-import copilot "github.com/github/copilot-sdk/go"
-
-type UserPromptSubmittedHandler func(
-    input copilot.UserPromptSubmittedHookInput,
-    invocation copilot.HookInvocation,
-) (*copilot.UserPromptSubmittedHookOutput, error)
-
-func main() {}
-```
-<!-- /docs-validate: hidden -->
 ```go
 type UserPromptSubmittedHandler func(
     input UserPromptSubmittedHookInput,
@@ -82,15 +48,6 @@ type UserPromptSubmittedHandler func(
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
-```csharp
-using GitHub.Copilot.SDK;
-
-public delegate Task<UserPromptSubmittedHookOutput?> UserPromptSubmittedHandler(
-    UserPromptSubmittedHookInput input,
-    HookInvocation invocation);
-```
-<!-- /docs-validate: hidden -->
 ```csharp
 public delegate Task<UserPromptSubmittedHookOutput?> UserPromptSubmittedHandler(
     UserPromptSubmittedHookInput input,
@@ -103,9 +60,12 @@ public delegate Task<UserPromptSubmittedHookOutput?> UserPromptSubmittedHandler(
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.json.*;
-
-UserPromptSubmittedHandler userPromptSubmittedHandler;
+// Pass a SessionHooks.HookHandler to new SessionHooks().onUserPromptSubmitted(...).
+// Input and output are JSON-shaped maps; return null for no changes.
+@FunctionalInterface
+public interface HookHandler {
+    Map<String, Object> handle(Map<String, Object> input, String sessionId) throws Exception;
+}
 ```
 
 </details>
@@ -116,8 +76,8 @@ UserPromptSubmittedHandler userPromptSubmittedHandler;
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `timestamp` | number | Unix timestamp when the hook was triggered |
-| `cwd` | string | Current working directory |
+| `timestamp` | SDK timestamp type | When the hook was triggered |
+| `workingDirectory` | string | Current working directory |
 | `prompt` | string | The user's submitted prompt |
 
 ## Output
@@ -129,22 +89,46 @@ Return `null` or `undefined` to use the prompt unchanged. Otherwise, return an o
 | `modifiedPrompt` | string | Modified prompt to use instead of original |
 | `additionalContext` | string | Extra context added to the conversation |
 | `suppressOutput` | boolean | If true, suppress the assistant's response output |
+| `decision` | `"block"` | Refuse the prompt (see [Blocking a prompt](#blocking-a-prompt)) |
+| `reason` | string | Why the prompt was blocked; required with `decision` |
+
+### Blocking a prompt
+
+Return a block decision to refuse the prompt:
+
+```json
+{
+  "decision": "block",
+  "reason": "Prompts may not include credentials."
+}
+```
+
+No model turn runs and no user message is recorded. The session emits an ephemeral `session.warning` with `warningType: "policy_blocked"` that carries the reason. The public member names follow each language's conventions. Rust and Java hooks return a JSON-shaped value, so they use the wire keys:
+
+| Meaning | Node.js / Python | Go / .NET | Rust | Java |
+|---------|------------------|-----------|------|------|
+| Block the prompt | `decision: "block"` | `Decision = "block"` | `json!({ "decision": "block", "reason": reason })` | `Map.of("decision", "block", "reason", reason)` |
+| Why it was blocked | `reason` | `Reason` | the `"reason"` key | the `"reason"` key |
+
+In Go, an empty `Reason` is omitted from the output, and the prompt is blocked only when a reason is present.
 
 ## Examples
 
-### Log All User Prompts
+### Log all user prompts
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input, invocation) => {
-      console.log(`[${invocation.sessionId}] User: ${input.prompt}`);
-      return null; // Pass through unchanged
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input, invocation) => {
+                console.log(`[${invocation.sessionId}] User: ${input.prompt}`);
+                return null; // Pass through unchanged
+            },
+        },
     },
-  },
 });
 ```
 
@@ -154,13 +138,19 @@ const session = await client.createSession({
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
 from copilot.session import PermissionHandler
+
+client = CopilotClient(mode="coding-agent")
 
 async def on_user_prompt_submitted(input_data, invocation):
     print(f"[{invocation['session_id']}] User: {input_data['prompt']}")
     return None
 
-session = await client.create_session(on_permission_request=PermissionHandler.approve_all, hooks={"on_user_prompt_submitted": on_user_prompt_submitted})
+session = await client.create_session(
+    permissions={"on_request": PermissionHandler.approve_all},
+    hooks={"handlers": {"on_user_prompt_submitted": on_user_prompt_submitted}},
+)
 ```
 
 </details>
@@ -168,40 +158,18 @@ session = await client.create_session(on_permission_request=PermissionHandler.ap
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```go
-package main
-
-import (
-	"context"
-	"fmt"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
-func main() {
-	client := copilot.NewClient(nil)
-	session, _ := client.CreateSession(context.Background(), &copilot.SessionConfig{
-		OnPermissionRequest: copilot.PermissionHandler.ApproveAll,
-		Hooks: &copilot.SessionHooks{
+session, _ := client.CreateSession(context.Background(), &copilot.CreateSessionOptions{
+	Hooks: copilot.SessionHookOptions{
+		Handlers: &copilot.SessionHooks{
 			OnUserPromptSubmitted: func(input copilot.UserPromptSubmittedHookInput, inv copilot.HookInvocation) (*copilot.UserPromptSubmittedHookOutput, error) {
 				fmt.Printf("[%s] User: %s\n", inv.SessionID, input.Prompt)
 				return nil, nil
 			},
 		},
-	})
-	_ = session
-}
-```
-<!-- /docs-validate: hidden -->
-```go
-session, _ := client.CreateSession(context.Background(), &copilot.SessionConfig{
-    Hooks: &copilot.SessionHooks{
-        OnUserPromptSubmitted: func(input copilot.UserPromptSubmittedHookInput, inv copilot.HookInvocation) (*copilot.UserPromptSubmittedHookOutput, error) {
-            fmt.Printf("[%s] User: %s\n", inv.SessionID, input.Prompt)
-            return nil, nil
-        },
-    },
+	},
 })
+
 ```
 
 </details>
@@ -209,41 +177,20 @@ session, _ := client.CreateSession(context.Background(), &copilot.SessionConfig{
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```csharp
-using GitHub.Copilot.SDK;
-
-public static class UserPromptSubmittedExample
+var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
-    public static async Task Main()
+    Hooks = new SessionHookOptions
     {
-        await using var client = new CopilotClient();
-        var session = await client.CreateSessionAsync(new SessionConfig
+        Handlers = new SessionHooks
         {
-            Hooks = new SessionHooks
+            OnUserPromptSubmitted = (input, invocation) =>
             {
-                OnUserPromptSubmitted = (input, invocation) =>
-                {
-                    Console.WriteLine($"[{invocation.SessionId}] User: {input.Prompt}");
-                    return Task.FromResult<UserPromptSubmittedHookOutput?>(null);
-                },
+                Console.WriteLine($"[{invocation.SessionId}] User: {input.Prompt}");
+                return Task.FromResult<UserPromptSubmittedHookOutput?>(null);
             },
-        });
+        }
     }
-}
-```
-<!-- /docs-validate: hidden -->
-```csharp
-var session = await client.CreateSessionAsync(new SessionConfig
-{
-    Hooks = new SessionHooks
-    {
-        OnUserPromptSubmitted = (input, invocation) =>
-        {
-            Console.WriteLine($"[{invocation.SessionId}] User: {input.Prompt}");
-            return Task.FromResult<UserPromptSubmittedHookOutput?>(null);
-        },
-    },
 });
 ```
 
@@ -253,197 +200,203 @@ var session = await client.CreateSessionAsync(new SessionConfig
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.*;
-import com.github.copilot.sdk.json.*;
-import java.util.concurrent.CompletableFuture;
+import com.github.copilot.*;
+import com.github.copilot.Types.*;
 
-var hooks = new SessionHooks()
-    .setOnUserPromptSubmitted((input, invocation) -> {
-        System.out.println("[" + invocation.getSessionId() + "] User: " + input.prompt());
-        return CompletableFuture.completedFuture(null);
-    });
+SessionHooks hooks = new SessionHooks()
+        .onUserPromptSubmitted((input, sessionId) -> {
+            System.out.println("[" + sessionId + "] User: " + input.get("prompt"));
+            return null; // Pass through unchanged
+        });
 
-var session = client.createSession(
-    new SessionConfig()
-        .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-        .setHooks(hooks)
-).get();
+CopilotSession session = client.createSession(new SessionConfig()
+        .onPermissionRequest((request, id) -> new PermissionRequestResult("approve-once"))
+        .hooks(hooks));
 ```
 
 </details>
 
-### Add Project Context
+### Add project context
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      const projectInfo = await getProjectInfo();
-      
-      return {
-        additionalContext: `
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                const projectInfo = await getProjectInfo();
+
+                return {
+                    additionalContext: `
 Project: ${projectInfo.name}
 Language: ${projectInfo.language}
 Framework: ${projectInfo.framework}
         `.trim(),
-      };
+                };
+            },
+        },
     },
-  },
 });
 ```
 
-### Expand Shorthand Commands
+### Expand shorthand commands
 
 ```typescript
 const SHORTCUTS: Record<string, string> = {
-  "/fix": "Please fix the errors in the code",
-  "/explain": "Please explain this code in detail",
-  "/test": "Please write unit tests for this code",
-  "/refactor": "Please refactor this code to improve readability and maintainability",
+    "/fix": "Please fix the errors in the code",
+    "/explain": "Please explain this code in detail",
+    "/test": "Please write unit tests for this code",
+    "/refactor": "Please refactor this code to improve readability and maintainability",
 };
 
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      for (const [shortcut, expansion] of Object.entries(SHORTCUTS)) {
-        if (input.prompt.startsWith(shortcut)) {
-          const rest = input.prompt.slice(shortcut.length).trim();
-          return {
-            modifiedPrompt: `${expansion}${rest ? `: ${rest}` : ""}`,
-          };
-        }
-      }
-      return null;
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                for (const [shortcut, expansion] of Object.entries(SHORTCUTS)) {
+                    if (input.prompt.startsWith(shortcut)) {
+                        const rest = input.prompt.slice(shortcut.length).trim();
+                        return {
+                            modifiedPrompt: `${expansion}${rest ? `: ${rest}` : ""}`,
+                        };
+                    }
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-### Content Filtering
+### Content filtering
 
 ```typescript
-const BLOCKED_PATTERNS = [
-  /password\s*[:=]/i,
-  /api[_-]?key\s*[:=]/i,
-  /secret\s*[:=]/i,
-];
+const BLOCKED_PATTERNS = [/password\s*[:=]/i, /api[_-]?key\s*[:=]/i, /secret\s*[:=]/i];
 
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      for (const pattern of BLOCKED_PATTERNS) {
-        if (pattern.test(input.prompt)) {
-          // Replace the prompt with a warning message
-          return {
-            modifiedPrompt: "[Content blocked: Please don't include sensitive credentials in your prompts. Use environment variables instead.]",
-            suppressOutput: true,
-          };
-        }
-      }
-      return null;
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                for (const pattern of BLOCKED_PATTERNS) {
+                    if (pattern.test(input.prompt)) {
+                        // Refuse the prompt; the reason reaches the client as a session.warning
+                        return {
+                            decision: "block",
+                            reason: "Please don't include sensitive credentials in your prompts. Use environment variables instead.",
+                        };
+                    }
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-### Enforce Prompt Length Limits
+### Enforce prompt length limits
 
 ```typescript
 const MAX_PROMPT_LENGTH = 10000;
 
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      if (input.prompt.length > MAX_PROMPT_LENGTH) {
-        // Truncate the prompt and add context
-        return {
-          modifiedPrompt: input.prompt.substring(0, MAX_PROMPT_LENGTH),
-          additionalContext: `Note: The original prompt was ${input.prompt.length} characters and was truncated to ${MAX_PROMPT_LENGTH} characters.`,
-        };
-      }
-      return null;
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                if (input.prompt.length > MAX_PROMPT_LENGTH) {
+                    // Truncate the prompt and add context
+                    return {
+                        modifiedPrompt: input.prompt.substring(0, MAX_PROMPT_LENGTH),
+                        additionalContext: `Note: The original prompt was ${input.prompt.length} characters and was truncated to ${MAX_PROMPT_LENGTH} characters.`,
+                    };
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-### Add User Preferences
+### Add user preferences
 
 ```typescript
 interface UserPreferences {
-  codeStyle: "concise" | "verbose";
-  preferredLanguage: string;
-  experienceLevel: "beginner" | "intermediate" | "expert";
+    codeStyle: "concise" | "verbose";
+    preferredLanguage: string;
+    experienceLevel: "beginner" | "intermediate" | "expert";
 }
 
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      const prefs: UserPreferences = await loadUserPreferences();
-      
-      const contextParts = [];
-      
-      if (prefs.codeStyle === "concise") {
-        contextParts.push("User prefers concise code with minimal comments.");
-      } else {
-        contextParts.push("User prefers verbose code with detailed comments.");
-      }
-      
-      if (prefs.experienceLevel === "beginner") {
-        contextParts.push("Explain concepts in simple terms.");
-      }
-      
-      return {
-        additionalContext: contextParts.join(" "),
-      };
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                const prefs: UserPreferences = await loadUserPreferences();
+
+                const contextParts = [];
+
+                if (prefs.codeStyle === "concise") {
+                    contextParts.push("User prefers concise code with minimal comments.");
+                } else {
+                    contextParts.push("User prefers verbose code with detailed comments.");
+                }
+
+                if (prefs.experienceLevel === "beginner") {
+                    contextParts.push("Explain concepts in simple terms.");
+                }
+
+                return {
+                    additionalContext: contextParts.join(" "),
+                };
+            },
+        },
     },
-  },
 });
 ```
 
-### Rate Limiting
+### Usage threshold notices
 
 ```typescript
 const promptTimestamps: number[] = [];
-const RATE_LIMIT = 10; // prompts
+const NOTICE_THRESHOLD = 10; // prompts
 const RATE_WINDOW = 60000; // 1 minute
 
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      const now = Date.now();
-      
-      // Remove timestamps outside the window
-      while (promptTimestamps.length > 0 && promptTimestamps[0] < now - RATE_WINDOW) {
-        promptTimestamps.shift();
-      }
-      
-      if (promptTimestamps.length >= RATE_LIMIT) {
-        return {
-          reject: true,
-          rejectReason: `Rate limit exceeded. Please wait before sending more prompts.`,
-        };
-      }
-      
-      promptTimestamps.push(now);
-      return null;
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                const now = Date.now();
+
+                // Remove timestamps outside the window
+                while (promptTimestamps.length > 0 && promptTimestamps[0] < now - RATE_WINDOW) {
+                    promptTimestamps.shift();
+                }
+
+                promptTimestamps.push(now);
+                if (promptTimestamps.length >= NOTICE_THRESHOLD) {
+                    // This is advisory context for the model, not an enforced rate limit.
+                    // Enforce hard limits before calling session.send().
+                    return {
+                        additionalContext: `The user has sent ${promptTimestamps.length} prompts in the last minute. Suggest waiting before sending more.`,
+                    };
+                }
+
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-### Prompt Templates
+### Prompt templates
 
 ```typescript
 const TEMPLATES: Record<string, (args: string) => string> = {
-  "bug:": (desc) => `I found a bug: ${desc}
+    "bug:": (desc) => `I found a bug: ${desc}
 
 Please help me:
 1. Understand why this is happening
 2. Suggest a fix
 3. Explain how to prevent similar bugs`,
 
-  "feature:": (desc) => `I want to implement this feature: ${desc}
+    "feature:": (desc) => `I want to implement this feature: ${desc}
 
 Please:
 1. Outline the implementation approach
@@ -452,36 +405,38 @@ Please:
 };
 
 const session = await client.createSession({
-  hooks: {
-    onUserPromptSubmitted: async (input) => {
-      for (const [prefix, template] of Object.entries(TEMPLATES)) {
-        if (input.prompt.toLowerCase().startsWith(prefix)) {
-          const args = input.prompt.slice(prefix.length).trim();
-          return {
-            modifiedPrompt: template(args),
-          };
-        }
-      }
-      return null;
+    hooks: {
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                for (const [prefix, template] of Object.entries(TEMPLATES)) {
+                    if (input.prompt.toLowerCase().startsWith(prefix)) {
+                        const args = input.prompt.slice(prefix.length).trim();
+                        return {
+                            modifiedPrompt: template(args),
+                        };
+                    }
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
-## Best Practices
+## Best practices
 
 1. **Preserve user intent** - When modifying prompts, ensure the core intent remains clear.
 
-2. **Be transparent about modifications** - If you significantly change a prompt, consider logging or notifying the user.
+1. **Be transparent about modifications** - If you significantly change a prompt, consider logging or notifying the user.
 
-3. **Use `additionalContext` over `modifiedPrompt`** - Adding context is less intrusive than rewriting the prompt.
+1. **Use `additionalContext` over `modifiedPrompt`** - Adding context is less intrusive than rewriting the prompt.
 
-4. **Provide clear rejection reasons** - When rejecting prompts, explain why and how to fix it.
+1. **Use `additionalContext` for advisory guidance**: Context informs the model but enforces nothing. To refuse a prompt, return a [block decision](#blocking-a-prompt) instead.
 
-5. **Keep processing fast** - This hook runs on every user message. Avoid slow operations.
+1. **Keep processing fast** - This hook runs on every user message. Avoid slow operations.
 
-## See Also
+## See also
 
-- [Hooks Overview](./index.md)
-- [Session Lifecycle Hooks](./session-lifecycle.md)
-- [Pre-Tool Use Hook](./pre-tool-use.md)
+* [Hooks Overview](Hooks)
+* [Session Lifecycle Hooks](Hooks-Session-Lifecycle)
+* [Pre-Tool Use Hook](Hooks-Pre-Tool-Use)

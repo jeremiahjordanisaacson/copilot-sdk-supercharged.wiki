@@ -1,15 +1,32 @@
-> [English](Home) | [Espanol](es-Home) | [Francais](fr-Home) | [Deutsch](de-Home) | [Portugues](pt-Home) | [Japanese](ja-Home) | [Chinese](zh-Home) | [Korean](ko-Home) | [Italiano](it-Home) | [Hindi](hi-Home)
+> [English](Home) | [Español](es-Home) | [Français](fr-Home) | [Deutsch](de-Home) | [Português](pt-Home) | [日本語](ja-Home) | [中文](zh-Home) | [한국어](ko-Home) | [Italiano](it-Home) | [हिन्दी](hi-Home)
 
-# GitHub Copilot SDK — Supercharged
+# GitHub Copilot SDK Supercharged
 
-Bem-vindo ao wiki oficial do **copilot-sdk-supercharged** — 40 linguagens, um SDK, agentes para cada aplicacao.
+Boas-vindas à wiki oficial do **copilot-sdk-supercharged**: 40 linguagens, um SDK, agentes para todos os apps.
 
-> **Utilizado por mais de 20.000 desenvolvedores globalmente e crescendo diariamente.**
+> **Mais de 100.000 desenvolvedores no mundo todo confiam nele, e o número cresce a cada dia.**
 
-## O que e isso?
+**Versão atual: [v3.1.0](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0) (2026-11-24).** Todos os SDKs usam o protocolo SDK 4, introduzido na v3.0.0, e exigem o Copilot CLI 1.0.113 ou mais recente.
 
-O SDK do GitHub Copilot expoe o mesmo motor por tras do Copilot CLI: um runtime de agentes testado em producao que voce pode invocar programaticamente. Esta edicao **Supercharged** estende o SDK oficial de 4 para **40 linguagens**.
+## O que é?
 
-## Inicio Rapido
+O SDK do GitHub Copilot expõe o mesmo mecanismo por trás do Copilot CLI: um runtime de agentes testado em produção que você pode chamar programaticamente. Você define o comportamento do agente, e o Copilot cuida do planejamento, da invocação de ferramentas, da edição de arquivos e muito mais. Esta edição **Supercharged** estende o SDK oficial de 4 para **40 linguagens**.
 
-Ver [Primeiros Passos](pt-Getting-Started) para comecar.
+## Novidades da v3.1.0
+
+- **Armazenamento de segredos MCP** (experimental): `mcp.secrets.save`, `delete` e `deleteServer`.
+- **Aprovações de extensões de plugins** (experimental): `permissions.extensionApprovals.grant`, `list` e `revoke`.
+- **Respostas com imagens no ask-user**: as solicitações trazem `imageAttachmentConstraints`, e os handlers podem responder com imagens em base64 em `attachments`.
+- **Ask-user em mais SDKs**: 18 SDKs adicionais agora respondem a `userInput.request`.
+- **Metadados de elicitação**: os handlers recebem `requestId` e `_meta` (SDKs principais, além de Kotlin, Groovy, Erlang, R, Shell e Solidity).
+
+Os dois recursos experimentais exigem o Copilot CLI 1.0.116 ou mais recente; os SDKs principais continuam fixando o runtime na versão 1.0.113. Todos os detalhes estão no [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md).
+
+## Início rápido
+
+- [Primeiros passos](pt-Getting-Started): seu primeiro app com Node.js, Python, Go ou .NET
+- [Instalação](pt-Installation): comandos de instalação para as 40 linguagens
+- [Perguntas frequentes](pt-FAQ)
+- [Repositório no GitHub](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged)
+
+Para a documentação completa em inglês, consulte [Home](Home).

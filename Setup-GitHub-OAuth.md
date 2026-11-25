@@ -14,7 +14,7 @@ sequenceDiagram
     participant App as Your App
     participant GH as GitHub
     participant SDK as SDK Client
-    participant CLI as Copilot CLI
+    participant Runtime as Copilot runtime
     participant API as Copilot API
 
     User->>App: Click "Sign in with GitHub"
@@ -26,10 +26,10 @@ sequenceDiagram
     GH-->>App: Access token (gho_xxx)
 
     App->>SDK: Create client with token
-    SDK->>CLI: Start with gitHubToken
-    CLI->>API: Request (as user)
-    API-->>CLI: Response
-    CLI-->>SDK: Result
+    SDK->>Runtime: Start with github.token
+    Runtime->>API: Request (as user)
+    API-->>Runtime: Response
+    Runtime-->>SDK: Result
     SDK-->>App: Display to user
 ```
 
@@ -37,16 +37,16 @@ sequenceDiagram
 - Each user authenticates with their own GitHub account
 - Copilot usage is billed to each user's subscription
 - Supports GitHub organizations and enterprise accounts
-- Your app never handles model API keys — GitHub manages everything
+- Your app never handles model API keys; GitHub manages everything
 
 ## Architecture
 
 ```mermaid
 flowchart TB
     subgraph Users["Users"]
-        U1[" User A<br/>(Org Member)"]
-        U2[" User B<br/>(Enterprise)"]
-        U3[" User C<br/>(Personal)"]
+        U1["👤 User A<br/>(Org Member)"]
+        U2["👤 User B<br/>(Enterprise)"]
+        U3["👤 User C<br/>(Personal)"]
     end
 
     subgraph App["Your Application"]
@@ -55,7 +55,7 @@ flowchart TB
         SDK["SDK Client(s)"]
     end
 
-    subgraph CLI["Copilot CLI"]
+    subgraph Runtime["Copilot runtime"]
         RPC["JSON-RPC"]
     end
 
@@ -65,11 +65,11 @@ flowchart TB
     OAuth --> TokenStore
     TokenStore --> SDK
     SDK --> RPC
-    RPC --> Copilot[" GitHub Copilot"]
+    RPC --> Copilot["☁️ GitHub Copilot"]
 
     style Users fill:#161b22,stroke:#8b949e,color:#c9d1d9
     style App fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
-    style CLI fill:#0d1117,stroke:#3fb950,color:#c9d1d9
+    style Runtime fill:#0d1117,stroke:#3fb950,color:#c9d1d9
 ```
 
 ## Step 1: Create a GitHub OAuth App
@@ -106,7 +106,7 @@ async function handleOAuthCallback(code: string): Promise<string> {
         }),
     });
 
-    const data = await response.json();
+    const data = (await response.json()) as { access_token: string };
     return data.access_token; // gho_xxxx or ghu_xxxx
 }
 ```
@@ -124,8 +124,11 @@ import { CopilotClient } from "copilot-sdk-supercharged";
 // Create a client for an authenticated user
 function createClientForUser(userToken: string): CopilotClient {
     return new CopilotClient({
-        gitHubToken: userToken,
-        useLoggedInUser: false,  // Don't fall back to CLI login
+        mode: "coding-agent",
+        github: {
+            token: userToken,
+            useLoggedInUser: false,
+        },
     });
 }
 
@@ -133,7 +136,7 @@ function createClientForUser(userToken: string): CopilotClient {
 const client = createClientForUser("gho_user_access_token");
 const session = await client.createSession({
     sessionId: `user-${userId}-session`,
-    model: "gpt-4.1",
+    model: "auto",
 });
 
 const response = await session.sendAndWait({ prompt: "Hello!" });
@@ -148,17 +151,21 @@ const response = await session.sendAndWait({ prompt: "Hello!" });
 from copilot import CopilotClient
 from copilot.session import PermissionHandler
 
+
 def create_client_for_user(user_token: str) -> CopilotClient:
-    return CopilotClient({
-        "github_token": user_token,
-        "use_logged_in_user": False,
-    })
+    return CopilotClient(mode="coding-agent", github={"token": user_token, "use_logged_in_user": False})
+
 
 # Usage
+user_id = "123"
 client = create_client_for_user("gho_user_access_token")
 await client.start()
 
-session = await client.create_session(on_permission_request=PermissionHandler.approve_all, model="gpt-4.1", session_id=f"user-{user_id}-session")
+session = await client.create_session(
+    model="auto",
+    session_id=f"user-{user_id}-session",
+    permissions={"on_request": PermissionHandler.approve_all},
+)
 
 response = await session.send_and_wait("Hello!")
 ```
@@ -168,47 +175,15 @@ response = await session.send_and_wait("Hello!")
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```go
-package main
-
-import (
-	"context"
-	"fmt"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
 func createClientForUser(userToken string) *copilot.Client {
 	return copilot.NewClient(&copilot.ClientOptions{
-		GitHubToken:     userToken,
-		UseLoggedInUser: copilot.Bool(false),
+		Mode: copilot.ModeCodingAgent,
+		GitHub: copilot.ClientGitHubOptions{
+			Token:           userToken,
+			UseLoggedInUser: copilot.Bool(false),
+		},
 	})
-}
-
-func main() {
-	ctx := context.Background()
-	userID := "user1"
-
-	client := createClientForUser("gho_user_access_token")
-	client.Start(ctx)
-	defer client.Stop()
-
-	session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-		SessionID: fmt.Sprintf("user-%s-session", userID),
-		Model:     "gpt-4.1",
-	})
-	response, _ := session.SendAndWait(ctx, copilot.MessageOptions{Prompt: "Hello!"})
-	_ = response
-}
-```
-<!-- /docs-validate: hidden -->
-
-```go
-func createClientForUser(userToken string) *copilot.Client {
-    return copilot.NewClient(&copilot.ClientOptions{
-        GithubToken:     userToken,
-        UseLoggedInUser: copilot.Bool(false),
-    })
 }
 
 // Usage
@@ -216,11 +191,14 @@ client := createClientForUser("gho_user_access_token")
 client.Start(ctx)
 defer client.Stop()
 
-session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-    SessionID: fmt.Sprintf("user-%s-session", userID),
-    Model:     "gpt-4.1",
+session, _ := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	SessionID: fmt.Sprintf("user-%s-session", userID),
+	Model:     "auto",
 })
-response, _ := session.SendAndWait(ctx, copilot.MessageOptions{Prompt: "Hello!"})
+response, _ := session.SendAndWait(ctx, copilot.MessageOptions{
+	Prompt: "Hello!",
+})
+
 ```
 
 </details>
@@ -228,49 +206,28 @@ response, _ := session.SendAndWait(ctx, copilot.MessageOptions{Prompt: "Hello!"}
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```csharp
-using GitHub.Copilot.SDK;
-
-CopilotClient CreateClientForUser(string userToken) =>
-    new CopilotClient(new CopilotClientOptions
-    {
-        GithubToken = userToken,
-        UseLoggedInUser = false,
-    });
-
-var userId = "user1";
-
-await using var client = CreateClientForUser("gho_user_access_token");
-await using var session = await client.CreateSessionAsync(new SessionConfig
+CopilotClient CreateClientForUser(string userToken) => new CopilotClient(new CopilotClientOptions
 {
-    SessionId = $"user-{userId}-session",
-    Model = "gpt-4.1",
-});
-
-var response = await session.SendAndWaitAsync(
-    new MessageOptions { Prompt = "Hello!" });
-```
-<!-- /docs-validate: hidden -->
-
-```csharp
-CopilotClient CreateClientForUser(string userToken) =>
-    new CopilotClient(new CopilotClientOptions
+    Mode = CopilotClientMode.CodingAgent,
+    GitHub = new ClientGitHubOptions
     {
-        GithubToken = userToken,
-        UseLoggedInUser = false,
-    });
+        Token = userToken,
+        UseLoggedInUser = false
+    }
+});
 
 // Usage
 await using var client = CreateClientForUser("gho_user_access_token");
-await using var session = await client.CreateSessionAsync(new SessionConfig
+await using var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
     SessionId = $"user-{userId}-session",
-    Model = "gpt-4.1",
+    Model = "auto"
 });
-
-var response = await session.SendAndWaitAsync(
-    new MessageOptions { Prompt = "Hello!" });
+var response = await session.SendAndWaitAsync(new MessageOptions
+{
+    Prompt = "Hello!"
+});
 ```
 
 </details>
@@ -278,31 +235,38 @@ var response = await session.SendAndWaitAsync(
 <details>
 <summary><strong>Java</strong></summary>
 
+The Java SDK takes the token as a client option (`githubToken`). Setting it also turns off the logged-in user fallback.
+
 ```java
-import com.github.copilot.sdk.CopilotClient;
-import com.github.copilot.sdk.events.*;
-import com.github.copilot.sdk.json.*;
+import com.github.copilot.CopilotClient;
+import com.github.copilot.CopilotClientOptions;
+import com.github.copilot.CopilotSession;
+import com.github.copilot.MessageOptions;
+import com.github.copilot.SessionConfig;
+import com.github.copilot.Types;
 
-CopilotClient createClientForUser(String userToken) throws Exception {
-    var client = new CopilotClient(new CopilotClientOptions()
-        .setGitHubToken(userToken)
-        .setUseLoggedInUser(false)
-    );
-    client.start().get();
-    return client;
-}
+public class UserClientExample {
+    static CopilotClient createClientForUser(String userToken) throws Exception {
+        var client = new CopilotClient(new CopilotClientOptions()
+                .githubToken(userToken)
+                .useLoggedInUser(false));
+        client.start();
+        return client;
+    }
 
-// Usage — use try-with-resources to ensure cleanup
-var userId = "user1";
-try (var client = createClientForUser("gho_user_access_token")) {
-    var session = client.createSession(new SessionConfig()
-        .setSessionId(String.format("user-%s-session", userId))
-        .setModel("gpt-4.1")
-        .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-    ).get();
+    public static void main(String[] args) throws Exception {
+        var userId = "user1";
+        var client = createClientForUser("gho_user_access_token");
+        try {
+            CopilotSession session = client.createSession(new SessionConfig()
+                    .sessionId(String.format("user-%s-session", userId))
+                    .model("auto"));
 
-    var response = session.sendAndWait(new MessageOptions()
-        .setPrompt("Hello!")).get();
+            Types.SessionEvent response = session.sendAndWait(new MessageOptions("Hello!"));
+        } finally {
+            client.stop();
+        }
+    }
 }
 ```
 
@@ -322,8 +286,8 @@ flowchart TB
     end
 
     subgraph Users
-        U1[" Alice<br/>(Engineering)"]
-        U2[" Bob<br/>(Data Science)"]
+        U1["👤 Alice<br/>(Engineering)"]
+        U2["👤 Bob<br/>(Data Science)"]
     end
 
     U1 -.->|member| Org1
@@ -355,8 +319,8 @@ async function verifyOrgMembership(
     const response = await fetch("https://api.github.com/user/orgs", {
         headers: { Authorization: `Bearer ${token}` },
     });
-    const orgs = await response.json();
-    return orgs.some((org: any) => org.login === requiredOrg);
+    const orgs = (await response.json()) as { login: string }[];
+    return orgs.some((org) => org.login === requiredOrg);
 }
 
 // In your auth flow
@@ -369,14 +333,18 @@ const client = createClientForUser(token);
 
 ### Enterprise Managed Users (EMU)
 
-For GitHub Enterprise Managed Users, the flow is identical — EMU users authenticate through GitHub OAuth like any other user. Their enterprise policies (IP restrictions, SAML SSO) are enforced by GitHub automatically.
+For GitHub Enterprise Managed Users, the flow is identical: EMU users authenticate through GitHub OAuth like any other user. Their enterprise policies (IP restrictions, SAML SSO) are enforced by GitHub automatically.
 
 ```typescript
 // No special SDK configuration needed for EMU
 // Enterprise policies are enforced server-side by GitHub
 const client = new CopilotClient({
-    gitHubToken: emuUserToken,  // Works the same as regular tokens
-    useLoggedInUser: false,
+    mode: "coding-agent",
+    github: {
+        token: emuUserToken,
+        // Works the same as regular tokens
+        useLoggedInUser: false,
+    },
 });
 ```
 
@@ -384,10 +352,10 @@ const client = new CopilotClient({
 
 | Token Prefix | Source | Works? |
 |-------------|--------|--------|
-| `gho_` | OAuth user access token |  |
-| `ghu_` | GitHub App user access token |  |
-| `github_pat_` | Fine-grained personal access token |  |
-| `ghp_` | Classic personal access token |  (deprecated) |
+| `gho_` | OAuth user access token | ✅ |
+| `ghu_` | GitHub App user access token | ✅ |
+| `github_pat_` | Fine-grained personal access token | ✅ |
+| `ghp_` | Classic personal access token | ❌ (deprecated) |
 
 ## Token Lifecycle
 
@@ -406,7 +374,7 @@ flowchart LR
     style E fill:#0d1117,stroke:#f0883e,color:#c9d1d9
 ```
 
-**Important:** Your application is responsible for token storage, refresh, and expiration handling. The SDK uses whatever token you provide — it doesn't manage the OAuth lifecycle.
+**Important:** Your application is responsible for token storage, refresh, and expiration handling. The SDK uses whatever token you provide; it doesn't manage the OAuth lifecycle.
 
 ### Token Refresh Pattern
 
@@ -432,25 +400,31 @@ async function getOrRefreshToken(userId: string): Promise<string> {
 
 ### One Client Per User (Recommended)
 
-Each user gets their own SDK client with their own token. This provides the strongest isolation.
+Each user gets their own SDK client with their own token. By default, each core SDK client hosts its runtime in your application process (see [In-process runtime](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/setup/in-process-runtime.md)); to isolate users in separate runtime processes, give each client a spawned connection such as `RuntimeConnection.forSpawnedStdio()`. The additional SDKs, including Java and Rust, start a separate CLI process for each client by default.
 
 ```typescript
 const clients = new Map<string, CopilotClient>();
 
 function getClientForUser(userId: string, token: string): CopilotClient {
     if (!clients.has(userId)) {
-        clients.set(userId, new CopilotClient({
-            gitHubToken: token,
-            useLoggedInUser: false,
-        }));
+        clients.set(
+            userId,
+            new CopilotClient({
+                mode: "coding-agent",
+                github: {
+                    token: token,
+                    useLoggedInUser: false,
+                },
+            }),
+        );
     }
     return clients.get(userId)!;
 }
 ```
 
-### Shared CLI with Per-Request Tokens
+### Shared runtime with per-session tokens
 
-For a lighter resource footprint, you can run a single external CLI server and pass tokens per session. See [Backend Services](./backend-services.md) for this pattern.
+For a lighter resource footprint, you can run a single standalone runtime server and pass tokens per session. A client attached to the server with `RuntimeConnection.forTcp` can't set the client-level `github` token options shown above, so pass each user's token on the session instead (`github: { token }` in `createSession`). See [Backend Services](Setup-Backend-Services) for this pattern.
 
 ## Limitations
 
@@ -465,12 +439,12 @@ For a lighter resource footprint, you can run a single external CLI server and p
 
 | Need | Next Guide |
 |------|-----------|
-| Users without GitHub accounts | [BYOK](../auth/byok.md) |
-| Run the SDK on servers | [Backend Services](./backend-services.md) |
-| Handle many concurrent users | [Scaling & Multi-Tenancy](./scaling.md) |
+| Users without GitHub accounts | [BYOK](BYOK) |
+| Run the SDK on servers | [Backend Services](Setup-Backend-Services) |
+| Handle many concurrent users | [Scaling & Multi-Tenancy](Setup-Scaling) |
 
 ## Next Steps
 
-- **[Authentication docs](../auth/index.md)** — Full auth method reference
-- **[Backend Services](./backend-services.md)** — Run the SDK server-side
-- **[Scaling & Multi-Tenancy](./scaling.md)** — Handle many users at scale
+- **[Authentication docs](Authentication)**: Full auth method reference
+- **[Backend Services](Setup-Backend-Services)**: Run the SDK server-side
+- **[Scaling & Multi-Tenancy](Setup-Scaling)**: Handle many users at scale

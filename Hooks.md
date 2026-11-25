@@ -1,6 +1,14 @@
 # Working with Hooks
 
-Hooks let you plug custom logic into every stage of a Copilot session — from the moment it starts, through each user prompt and tool call, to the moment it ends. This guide walks through practical use cases so you can ship permissions, auditing, notifications, and more without modifying the core agent behavior.
+Hooks let you plug custom logic into every stage of a Copilot session, from the moment it starts, through each user prompt and tool call, to the moment it ends. This guide walks through practical use cases so you can ship permissions, auditing, notifications, and more without modifying the core agent behavior.
+
+Use hooks to:
+
+* **Control tool execution**: approve, deny, or modify tool calls
+* **Transform results**: modify tool outputs before they're processed
+* **Add context**: inject additional information at session start
+* **Handle errors**: implement custom error handling
+* **Audit and log**: track all interactions for compliance
 
 ## Overview
 
@@ -9,28 +17,110 @@ A hook is a callback you register once when creating a session. The SDK invokes 
 ```mermaid
 flowchart LR
     A[Session starts] -->|onSessionStart| B[User sends prompt]
-    B -->|onUserPromptSubmitted| C[Agent picks a tool]
-    C -->|onPreToolUse| D[Tool executes]
-    D -->|onPostToolUse| E{More work?}
-    E -->|yes| C
-    E -->|no| F[Session ends]
-    F -->|onSessionEnd| G((Done))
-    C -.->|error| H[onErrorOccurred]
-    D -.->|error| H
+    B -->|onUserPromptSubmitted| C[Runtime transforms prompt]
+    C -->|onUserPromptTransformed| D[Agent picks a tool]
+    D -->|onPreToolUse| E[Tool executes]
+    E -->|onPostToolUse| F{More work?}
+    F -->|yes| D
+    F -->|no| G[Session ends]
+    G -->|onSessionEnd| H((Done))
+    D -.->|error| I[onErrorOccurred]
+    E -.->|error| I
 ```
 
-| Hook | When it fires | What you can do |
-|------|---------------|-----------------|
-| [`onSessionStart`](../hooks/session-lifecycle.md#session-start) | Session begins (new or resumed) | Inject context, load preferences |
-| [`onUserPromptSubmitted`](../hooks/user-prompt-submitted.md) | User sends a message | Rewrite prompts, add context, filter input |
-| [`onPreToolUse`](../hooks/pre-tool-use.md) | Before a tool executes | Allow / deny / modify the call |
-| [`onPostToolUse`](../hooks/post-tool-use.md) | After a tool returns | Transform results, redact secrets, audit |
-| [`onSessionEnd`](../hooks/session-lifecycle.md#session-end) | Session ends | Clean up, record metrics |
-| [`onErrorOccurred`](../hooks/error-handling.md) | An error is raised | Custom logging, retry logic, alerts |
+| Hook                                                                | When it fires                       | What you can do                            |
+| ------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------ |
+| [`onSessionStart`](Hooks-Session-Lifecycle#session-start-hook)     | Session begins (new or resumed)     | Inject context, load preferences           |
+| [`onUserPromptSubmitted`](Hooks-User-Prompt-Submitted)        | User sends a message                | Rewrite prompts, add context, filter input |
+| [`onUserPromptTransformed`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/hooks/user-prompt-transformed.md)    | Runtime builds the model prompt     | Inspect or replace model-facing content    |
+| [`onPreToolUse`](Hooks-Pre-Tool-Use)                          | Before a tool executes              | Allow / deny / modify the call             |
+| [`onPreMcpToolCall`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/hooks/pre-mcp-tool-call.md)                 | Before an MCP tool call is sent     | Attach or remove MCP request metadata      |
+| [`onPostToolUse`](Hooks-Post-Tool-Use)                        | After a tool returns (success only) | Transform results, redact secrets, audit   |
+| [`onPostToolUseFailure`](Hooks-Post-Tool-Use#failure-variant) | After a tool returns a failure      | Inject retry guidance, log failures        |
+| [`onSessionEnd`](Hooks-Session-Lifecycle#session-end-hook)         | Session ends                        | Clean up, record metrics                   |
+| [`onErrorOccurred`](Hooks-Error-Handling)                     | An error is raised                  | Custom logging, retry logic, alerts        |
+| [`onAgentStop`](Hooks-Session-Lifecycle#agent-stop-hook)      | Top-level agent naturally stops     | Validate completion or request another turn |
+| [`onSubagentStart`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/features/fleet-mode.md#lifecycle-hooks)                | Before a sub-agent's first turn     | Prepend context to its prompt              |
+| [`onSubagentStop`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/features/fleet-mode.md#lifecycle-hooks)                 | After a sub-agent completes a turn  | Request another turn or replace its response |
 
-All hooks are **optional** — register only the ones you need. Returning `null` (or the language equivalent) from any hook tells the SDK to continue with default behavior.
+All hooks are **optional**: register only the ones you need. Returning `null` (or the language equivalent) from any hook tells the SDK to continue with default behavior.
 
-## Registering Hooks
+Repository hooks and settings require workspace trust. Ambient user hooks require `enableConfigDiscovery: true` (default: false), but not workspace trust.
+
+## Repository hooks from additional directories
+
+Repository filesystem hooks are separate from the SDK callbacks described in
+this guide. To load them from additional directories during local session
+creation or cold resume, supply `filesystem.additionalDirectories`; `--add-dir` launch arguments (for the runtime or the interactive CLI) also participate by default.
+`DISABLE_ADDITIONAL_DIRECTORY_HOOKS=true` restores primary-only scope;
+`hooks.enableRepositoryHooks` can enable or disable repository hooks through `session.rpc.options.update`; explicit SDK hook directories and callbacks are independent.
+
+Discovery uses each accepted directory's containing Git root, or the directory
+itself when it is outside a Git repository. For example, supplying
+`B\packages\core` inside repository `B` admits `B\.github\hooks` and B's repository
+hook settings, not just configuration inside `B\packages\core`.
+
+> [!WARNING]
+> Supply only trusted startup directories. This authorizes hook commands
+> and hook-provided prompts from all eligible startup directories without
+> additional per-directory or per-hook approval. Later file-access grants
+> do not authorize hooks. Existing managed policy, hook-disable controls, and
+> sandbox rules still apply; they do not make malicious hook content safe.
+
+Later directory grants do not add hook sources. A cold resume must resupply the
+directories; later grants or escape-hatch updates cannot change retained
+authorization.
+
+## Registering hooks
+
+Callback `hooks.handlers` remain separate from file-backed `hooks.directories`. For packaged hook configurations and adjacent resources, see [customization discovery locations](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/features/customization-locations.md).
+
+### Agent-scoped declarative hooks
+
+Custom agents can declare a `hooks` event map in `.agent.md` frontmatter or in
+the SDK's custom-agent configuration. These are declarative command or HTTP
+actions, not SDK callback functions. They run only while that agent is selected,
+in addition to applicable session, user, repository, plugin, and managed-policy
+hooks. Changing or clearing the selected agent changes the scoped hooks for the
+next invocation without changing other sessions or concurrent subagents.
+
+```yaml
+---
+name: formatter
+description: Formats changed files
+hooks:
+  PostToolUse:
+    - type: command
+      command: ./scripts/format-changed-files.sh
+      windows: ./scripts/format-changed-files.ps1
+---
+Format the files you change.
+```
+
+Both runtime event names such as `postToolUse` and supported VS Code aliases
+such as `PostToolUse` are accepted. `command` supplies the fallback shell command;
+`windows`, `linux`, and `osx` override it on the corresponding platform. Hook
+commands are relative to the executing session's repository root, unless they
+set an explicit working directory. Hook payloads and decisions follow the
+runtime's existing hook contracts.
+
+When a local agent runs as a subagent, its scoped `Stop` (`agentStop`) actions
+run at `SubagentStop` instead of ordinary turn stop. An explicit `SubagentStop`
+action on that agent still observes its own children. Stop callbacks receive
+`stop_hook_active: true` after a prior block. After eight consecutive scoped
+Stop continuations, the runtime ignores further scoped blocks and accepts the
+child's final response unless a parent lifecycle hook still blocks completion.
+
+Repository and inherited-agent hooks require workspace admission. Agent
+discovery or selection does not itself grant trust. Existing hook-disable
+settings, enterprise restrictions, sandbox permissions, and timeouts also apply
+to scoped actions. SDK-provided agents cannot claim managed-plugin privileges.
+Remote or organization-hosted agent definitions do not execute scoped hooks,
+and scoped Stop dispatch is supported for local runtime subagents, not external
+AHP participants.
+
+Unsupported event names are reported before event selection. Action preparation
+errors affect only their declared event; shared and managed-policy hooks still run.
 
 Pass a `hooks` object when you create (or resume) a session. Every example below follows this pattern.
 
@@ -38,19 +128,29 @@ Pass a `hooks` object when you create (or resume) a session. Every example below
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
-import { CopilotClient } from "@github/copilot-sdk";
+import { CopilotClient } from "copilot-sdk-supercharged";
 
-const client = new CopilotClient();
+const client = new CopilotClient({ mode: "coding-agent" });
 await client.start();
 
 const session = await client.createSession({
     hooks: {
-        onSessionStart: async (input, invocation) => { /* ... */ },
-        onPreToolUse:   async (input, invocation) => { /* ... */ },
-        onPostToolUse:  async (input, invocation) => { /* ... */ },
-        // ... add only the hooks you need
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                /* ... */
+            },
+            onPreToolUse: async (input, invocation) => {
+                /* ... */
+            },
+            onPostToolUse: async (input, invocation) => {
+                /* ... */
+            },
+            // ... add only the hooks you need
+        },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -61,17 +161,31 @@ const session = await client.createSession({
 
 ```python
 from copilot import CopilotClient
+from copilot.session import PermissionDecisionApproveOnce
 
-client = CopilotClient()
+async def on_session_start(input_data, invocation):
+    print(f"Session {invocation['session_id']} started")
+    return None
+
+async def on_pre_tool_use(input_data, invocation):
+    return {"permissionDecision": "allow"}
+
+async def on_post_tool_use(input_data, invocation):
+    print(f"Tool finished: {input_data['toolName']}")
+    return None
+
+client = CopilotClient(mode="coding-agent")
 await client.start()
 
 session = await client.create_session(
-    on_permission_request=lambda req, inv: {"kind": "approved"},
+    permissions={"on_request": lambda req, inv: PermissionDecisionApproveOnce()},
     hooks={
-        "on_session_start": on_session_start,
-        "on_pre_tool_use":  on_pre_tool_use,
-        "on_post_tool_use": on_post_tool_use,
-        # ... add only the hooks you need
+        "handlers": {
+            "on_session_start": on_session_start,
+            "on_pre_tool_use": on_pre_tool_use,
+            "on_post_tool_use": on_post_tool_use,
+            # ... add only the hooks you need
+        }
     },
 )
 ```
@@ -81,61 +195,25 @@ session = await client.create_session(
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```go
-package main
+client := copilot.NewClient(&copilot.ClientOptions{Mode: copilot.ModeCodingAgent})
 
-import (
-	"context"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
-func onSessionStart(input copilot.SessionStartHookInput, inv copilot.HookInvocation) (*copilot.SessionStartHookOutput, error) {
-	return nil, nil
-}
-
-func onPreToolUse(input copilot.PreToolUseHookInput, inv copilot.HookInvocation) (*copilot.PreToolUseHookOutput, error) {
-	return nil, nil
-}
-
-func onPostToolUse(input copilot.PostToolUseHookInput, inv copilot.HookInvocation) (*copilot.PostToolUseHookOutput, error) {
-	return nil, nil
-}
-
-func main() {
-	ctx := context.Background()
-	client := copilot.NewClient(nil)
-
-	session, err := client.CreateSession(ctx, &copilot.SessionConfig{
-		Hooks: &copilot.SessionHooks{
+session, err := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	Hooks: copilot.SessionHookOptions{
+		Handlers: &copilot.SessionHooks{
 			OnSessionStart: onSessionStart,
 			OnPreToolUse:   onPreToolUse,
 			OnPostToolUse:  onPostToolUse,
+			// ... add only the hooks you need
 		},
-		OnPermissionRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (copilot.PermissionRequestResult, error) {
-			return copilot.PermissionRequestResult{Kind: "approved"}, nil
+	},
+	Permissions: copilot.SessionPermissionOptions{
+		OnRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (rpc.PermissionDecision, error) {
+			return &rpc.PermissionDecisionApproveOnce{}, nil
 		},
-	})
-	_ = session
-	_ = err
-}
-```
-<!-- /docs-validate: hidden -->
-
-```go
-client := copilot.NewClient(nil)
-
-session, err := client.CreateSession(ctx, &copilot.SessionConfig{
-    Hooks: &copilot.SessionHooks{
-        OnSessionStart: onSessionStart,
-        OnPreToolUse:   onPreToolUse,
-        OnPostToolUse:  onPostToolUse,
-        // ... add only the hooks you need
-    },
-    OnPermissionRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (copilot.PermissionRequestResult, error) {
-        return copilot.PermissionRequestResult{Kind: "approved"}, nil
-    },
+	},
 })
+
 ```
 
 </details>
@@ -143,53 +221,24 @@ session, err := client.CreateSession(ctx, &copilot.SessionConfig{
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```csharp
-using GitHub.Copilot.SDK;
-
-public static class HooksExample
+#pragma warning disable MCPSDK001 // PermissionDecision is experimental.
+var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent });
+var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
-    static Task<SessionStartHookOutput?> onSessionStart(SessionStartHookInput input, HookInvocation invocation) =>
-        Task.FromResult<SessionStartHookOutput?>(null);
-    static Task<PreToolUseHookOutput?> onPreToolUse(PreToolUseHookInput input, HookInvocation invocation) =>
-        Task.FromResult<PreToolUseHookOutput?>(null);
-    static Task<PostToolUseHookOutput?> onPostToolUse(PostToolUseHookInput input, HookInvocation invocation) =>
-        Task.FromResult<PostToolUseHookOutput?>(null);
-
-    public static async Task Main()
+    Hooks = new SessionHookOptions
     {
-        var client = new CopilotClient();
-
-        var session = await client.CreateSessionAsync(new SessionConfig
+        Handlers = new SessionHooks
         {
-            Hooks = new SessionHooks
-            {
-                OnSessionStart = onSessionStart,
-                OnPreToolUse   = onPreToolUse,
-                OnPostToolUse  = onPostToolUse,
-            },
-            OnPermissionRequest = (req, inv) =>
-                Task.FromResult(new PermissionRequestResult { Kind = PermissionRequestResultKind.Approved }),
-        });
-    }
-}
-```
-<!-- /docs-validate: hidden -->
-
-```csharp
-var client = new CopilotClient();
-
-var session = await client.CreateSessionAsync(new SessionConfig
-{
-    Hooks = new SessionHooks
-    {
-        OnSessionStart = onSessionStart,
-        OnPreToolUse   = onPreToolUse,
-        OnPostToolUse  = onPostToolUse,
-        // ... add only the hooks you need
+            OnSessionStart = onSessionStart,
+            OnPreToolUse = onPreToolUse,
+            OnPostToolUse = onPostToolUse, // ... add only the hooks you need
+        }
     },
-    OnPermissionRequest = (req, inv) =>
-        Task.FromResult(new PermissionRequestResult { Kind = PermissionRequestResultKind.Approved }),
+    Permissions = new SessionPermissionOptions
+    {
+        OnRequest = (req, inv) => Task.FromResult(PermissionDecision.ApproveOnce())
+    }
 });
 ```
 
@@ -199,147 +248,76 @@ var session = await client.CreateSessionAsync(new SessionConfig
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.CopilotClient;
-import com.github.copilot.sdk.events.*;
-import com.github.copilot.sdk.json.*;
-import java.util.concurrent.CompletableFuture;
+import com.github.copilot.*;
+import com.github.copilot.Types.*;
 
-try (var client = new CopilotClient()) {
-    client.start().get();
+CopilotClient client = new CopilotClient(new CopilotClientOptions().mode(ClientMode.CODING_AGENT));
+client.start();
 
-    var hooks = new SessionHooks()
-        .setOnSessionStart((input, inv) -> CompletableFuture.completedFuture(null))
-        .setOnPreToolUse((input, inv) -> CompletableFuture.completedFuture(null))
-        .setOnPostToolUse((input, inv) -> CompletableFuture.completedFuture(null));
-        // ... add only the hooks you need
+SessionHooks hooks = new SessionHooks()
+        .onSessionStart((input, sessionId) -> null)
+        .onPreToolUse((input, sessionId) -> null)
+        .onPostToolUse((input, sessionId) -> null);
+// ... add only the hooks you need
 
-    var session = client.createSession(
-        new SessionConfig()
-            .setHooks(hooks)
-            .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-    ).get();
-}
-```
-
-</details>
-
-<details>
-<summary><strong>Rust</strong></summary>
-
-```rust
-let session = client.create_session(&SessionConfig {
-    hooks: Some(SessionHooks {
-        on_session_start: Some(Box::new(|input, inv| Box::pin(async { None }))),
-        on_pre_tool_use: Some(Box::new(|input, inv| Box::pin(async { None }))),
-        on_post_tool_use: Some(Box::new(|input, inv| Box::pin(async { None }))),
-        // ... add only the hooks you need
-        ..Default::default()
-    }),
-    on_permission_request: Some(Box::new(|_req, _inv| {
-        Box::pin(async { PermissionRequestResult { kind: "approved".into() } })
-    })),
-    ..Default::default()
-}).await?;
-```
-
-</details>
-
-<details>
-<summary><strong>Ruby</strong></summary>
-
-```ruby
-session = client.create_session(
-  on_permission_request: ->(_req, _inv) { { kind: "approved" } },
-  hooks: {
-    on_session_start: ->(input, inv) { nil },
-    on_pre_tool_use:  ->(input, inv) { nil },
-    on_post_tool_use: ->(input, inv) { nil },
-    # ... add only the hooks you need
-  }
-)
-```
-
-</details>
-
-<details>
-<summary><strong>PHP</strong></summary>
-
-```php
-$session = $client->createSession([
-    'hooks' => [
-        'onSessionStart' => function ($input, $invocation) { return null; },
-        'onPreToolUse'   => function ($input, $invocation) { return null; },
-        'onPostToolUse'  => function ($input, $invocation) { return null; },
-        // ... add only the hooks you need
-    ],
-    'onPermissionRequest' => function ($req, $inv) {
-        return ['kind' => 'approved'];
-    },
-]);
-```
-
-</details>
-
-<details>
-<summary><strong>Swift</strong></summary>
-
-```swift
-let session = try await client.createSession(config: SessionConfig(
-    hooks: SessionHooks(
-        onSessionStart: { input, invocation in nil },
-        onPreToolUse:   { input, invocation in nil },
-        onPostToolUse:  { input, invocation in nil }
-        // ... add only the hooks you need
-    ),
-    onPermissionRequest: { _, _ in PermissionRequestResult(kind: .approved) }
-))
-```
-
-</details>
-
-<details>
-<summary><strong>Kotlin</strong></summary>
-
-```kotlin
-val session = client.createSession(SessionConfig(
-    hooks = SessionHooks(
-        onSessionStart = { input, invocation -> null },
-        onPreToolUse   = { input, invocation -> null },
-        onPostToolUse  = { input, invocation -> null },
-        // ... add only the hooks you need
-    ),
-    onPermissionRequest = { _, _ -> PermissionRequestResult(kind = "approved") }
-))
-```
-
-</details>
-
-<details>
-<summary><strong>C++</strong></summary>
-
-```cpp
-auto session = client.createSession({
-    .hooks = {
-        .onSessionStart = [](auto& input, auto& inv) -> std::optional<SessionStartHookOutput> { return std::nullopt; },
-        .onPreToolUse   = [](auto& input, auto& inv) -> std::optional<PreToolUseHookOutput> { return std::nullopt; },
-        .onPostToolUse  = [](auto& input, auto& inv) -> std::optional<PostToolUseHookOutput> { return std::nullopt; },
-        // ... add only the hooks you need
-    },
-    .onPermissionRequest = [](auto& req, auto& inv) {
-        return PermissionRequestResult{.kind = "approved"};
-    },
-});
+CopilotSession session = client.createSession(new SessionConfig()
+        .hooks(hooks)
+        .onPermissionRequest((request, id) -> new PermissionRequestResult("approve-once")));
 ```
 
 </details>
 
 > **40 languages supported.** See the [full SDK list](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged#available-sdks) with cookbooks for Objective-C, F#, Groovy, Julia, COBOL, OCaml, Zig, Nim, D, Erlang, Crystal, Tcl, Solidity, V, and 18 more.
 
-> **Tip:** Every hook handler receives an `invocation` parametercontaining the `sessionId`, which is useful for correlating logs and maintaining per-session state.
+> [!TIP]
+> Every hook handler receives an `invocation` parameter containing the `sessionId`, which is useful for correlating logs and maintaining per-session state.
 
----
+## Hook metadata
 
-## Use Case: Permission Control
+The TypeScript, Python, Go, and .NET SDKs expose the existing model
+tool-call ID for `preToolUse`, `postToolUse`, and `postToolUseFailure`.
+In TypeScript and Python this is optional `toolCallId`; .NET uses nullable
+`ToolCallId`, and Go uses `ToolCallID` (empty when absent). This repository's
+Java and Rust SDKs pass the hook input through as a JSON-shaped map, so read the
+`toolCallId` key: `input.get("toolCallId")` in Java (`null` when absent) and
+`input["toolCallId"]` in Rust.
+
+Correlate calls using `(input.sessionId, input.toolCallId)`, not tool names or
+arguments. This ID also matches tool-execution events and
+`preMcpToolCall.toolCallId`, and argument changes do not change it. Use the
+input's session ID, not the hook invocation's session ID: the callback owner can
+differ from the child session reported in the input.
+
+`postToolUse` observes successful results; `postToolUseFailure` observes failures.
+Other outcomes can invoke neither, so a pre-hook does not guarantee a matching
+post-hook.
+
+TypeScript, Python, and Go also expose optional W3C `traceparent` and
+`tracestate` (`Traceparent` and `Tracestate` in Go). .NET hook inputs do not expose
+these fields. They describe existing trace context, not tool-call identity.
+Older runtimes can omit these fields and the tool-call ID.
+
+In Java, every `SessionHooks` handler receives `(Map<String, Object> input, String sessionId)`,
+so read `input.get("traceparent")` and `input.get("tracestate")`. Java has no
+`postToolUseFailure` handler.
+
+In Rust, set `hooks: Some(true)` on `SessionConfig` and register one callback with
+`session.register_hooks_handler(...)`. It receives `(hook_type, input, session_id)`
+for every hook type, including `postToolUseFailure`, and `input["toolCallId"]`,
+`input["traceparent"]`, and `input["tracestate"]` hold the metadata when the runtime sends it.
+
+## Hook invocation context
+
+Every hook receives an `invocation` parameter with context about the current session:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `sessionId` | string | The callback owner's session ID, which can differ from `input.sessionId` for a child session |
+
+This allows hooks to maintain state or perform session-specific logic. In this repository's
+Java and Rust SDKs, the callback receives the owner's session ID directly as a string argument.
+
+## Use case: permission control
 
 Use `onPreToolUse` to build a permission layer that decides which tools the agent may run, what arguments are allowed, and whether the user should be prompted before execution.
 
@@ -353,18 +331,21 @@ const READ_ONLY_TOOLS = ["read_file", "glob", "grep", "view"];
 
 const session = await client.createSession({
     hooks: {
-        onPreToolUse: async (input) => {
-            if (!READ_ONLY_TOOLS.includes(input.toolName)) {
-                return {
-                    permissionDecision: "deny",
-                    permissionDecisionReason:
-                        `Only read-only tools are allowed. "${input.toolName}" was blocked.`,
-                };
-            }
-            return { permissionDecision: "allow" };
+        handlers: {
+            onPreToolUse: async (input) => {
+                if (!READ_ONLY_TOOLS.includes(input.toolName)) {
+                    return {
+                        permissionDecision: "deny",
+                        permissionDecisionReason: `Only read-only tools are allowed. "${input.toolName}" was blocked.`,
+                    };
+                }
+                return { permissionDecision: "allow" };
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -374,20 +355,24 @@ const session = await client.createSession({
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
+from copilot.session import PermissionDecisionApproveOnce
+
 READ_ONLY_TOOLS = ["read_file", "glob", "grep", "view"]
+
+client = CopilotClient(mode="coding-agent")
 
 async def on_pre_tool_use(input_data, invocation):
     if input_data["toolName"] not in READ_ONLY_TOOLS:
         return {
             "permissionDecision": "deny",
-            "permissionDecisionReason":
-                f'Only read-only tools are allowed. "{input_data["toolName"]}" was blocked.',
+            "permissionDecisionReason": f'Only read-only tools are allowed. "{input_data["toolName"]}" was blocked.',
         }
     return {"permissionDecision": "allow"}
 
 session = await client.create_session(
-    on_permission_request=lambda req, inv: {"kind": "approved"},
-    hooks={"on_pre_tool_use": on_pre_tool_use},
+    permissions={"on_request": lambda req, inv: PermissionDecisionApproveOnce()},
+    hooks={"handlers": {"on_pre_tool_use": on_pre_tool_use}},
 )
 ```
 
@@ -396,24 +381,12 @@ session = await client.create_session(
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```go
-package main
+readOnlyTools := map[string]bool{"read_file": true, "glob": true, "grep": true, "view": true}
 
-import (
-	"context"
-	"fmt"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
-func main() {
-	ctx := context.Background()
-	client := copilot.NewClient(nil)
-
-	readOnlyTools := map[string]bool{"read_file": true, "glob": true, "grep": true, "view": true}
-
-	session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-		Hooks: &copilot.SessionHooks{
+session, _ := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	Hooks: copilot.SessionHookOptions{
+		Handlers: &copilot.SessionHooks{
 			OnPreToolUse: func(input copilot.PreToolUseHookInput, inv copilot.HookInvocation) (*copilot.PreToolUseHookOutput, error) {
 				if !readOnlyTools[input.ToolName] {
 					return &copilot.PreToolUseHookOutput{
@@ -424,31 +397,9 @@ func main() {
 				return &copilot.PreToolUseHookOutput{PermissionDecision: "allow"}, nil
 			},
 		},
-		OnPermissionRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (copilot.PermissionRequestResult, error) {
-			return copilot.PermissionRequestResult{Kind: copilot.PermissionRequestResultKindApproved}, nil
-		},
-	})
-	_ = session
-}
-```
-<!-- /docs-validate: hidden -->
-
-```go
-readOnlyTools := map[string]bool{"read_file": true, "glob": true, "grep": true, "view": true}
-
-session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-    Hooks: &copilot.SessionHooks{
-        OnPreToolUse: func(input copilot.PreToolUseHookInput, inv copilot.HookInvocation) (*copilot.PreToolUseHookOutput, error) {
-            if !readOnlyTools[input.ToolName] {
-                return &copilot.PreToolUseHookOutput{
-                    PermissionDecision:       "deny",
-                    PermissionDecisionReason: fmt.Sprintf("Only read-only tools are allowed. %q was blocked.", input.ToolName),
-                }, nil
-            }
-            return &copilot.PreToolUseHookOutput{PermissionDecision: "allow"}, nil
-        },
-    },
+	},
 })
+
 ```
 
 </details>
@@ -456,65 +407,38 @@ session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```csharp
-using GitHub.Copilot.SDK;
+var readOnlyTools = new HashSet<string>
 
-public static class PermissionControlExample
 {
-    public static async Task Main()
+    "read_file",
+    "glob",
+    "grep",
+    "view"
+};
+var session = await client.CreateSessionAsync(new CreateSessionOptions
+{
+    Hooks = new SessionHookOptions
     {
-        await using var client = new CopilotClient();
-
-        var readOnlyTools = new HashSet<string> { "read_file", "glob", "grep", "view" };
-
-        var session = await client.CreateSessionAsync(new SessionConfig
+        Handlers = new SessionHooks
         {
-            Hooks = new SessionHooks
+            OnPreToolUse = (input, invocation) =>
             {
-                OnPreToolUse = (input, invocation) =>
+                if (!readOnlyTools.Contains(input.ToolName))
                 {
-                    if (!readOnlyTools.Contains(input.ToolName))
+                    return Task.FromResult<PreToolUseHookOutput?>(new PreToolUseHookOutput
                     {
-                        return Task.FromResult<PreToolUseHookOutput?>(new PreToolUseHookOutput
-                        {
-                            PermissionDecision = "deny",
-                            PermissionDecisionReason = $"Only read-only tools are allowed. \"{input.ToolName}\" was blocked.",
-                        });
-                    }
-                    return Task.FromResult<PreToolUseHookOutput?>(
-                        new PreToolUseHookOutput { PermissionDecision = "allow" });
-                },
-            },
-            OnPermissionRequest = (req, inv) =>
-                Task.FromResult(new PermissionRequestResult { Kind = PermissionRequestResultKind.Approved }),
-        });
-    }
-}
-```
-<!-- /docs-validate: hidden -->
-
-```csharp
-var readOnlyTools = new HashSet<string> { "read_file", "glob", "grep", "view" };
-
-var session = await client.CreateSessionAsync(new SessionConfig
-{
-    Hooks = new SessionHooks
-    {
-        OnPreToolUse = (input, invocation) =>
-        {
-            if (!readOnlyTools.Contains(input.ToolName))
-            {
+                        PermissionDecision = "deny",
+                        PermissionDecisionReason = $"Only read-only tools are allowed. \"{input.ToolName}\" was blocked.",
+                    });
+                }
                 return Task.FromResult<PreToolUseHookOutput?>(new PreToolUseHookOutput
                 {
-                    PermissionDecision = "deny",
-                    PermissionDecisionReason = $"Only read-only tools are allowed. \"{input.ToolName}\" was blocked.",
+                    PermissionDecision = "allow"
                 });
-            }
-            return Task.FromResult<PreToolUseHookOutput?>(
-                new PreToolUseHookOutput { PermissionDecision = "allow" });
-        },
-    },
+            },
+        }
+    }
 });
 ```
 
@@ -524,193 +448,28 @@ var session = await client.CreateSessionAsync(new SessionConfig
 <summary><strong>Java</strong></summary>
 
 ```java
+import com.github.copilot.*;
+import com.github.copilot.Types.*;
+import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 
-import com.github.copilot.sdk.PermissionHandler;
-import com.github.copilot.sdk.SessionConfig;
-import com.github.copilot.sdk.SessionHooks;
-import com.github.copilot.sdk.json.PreToolUseHookOutput;
-var readOnlyTools = Set.of("read_file", "glob", "grep", "view");
+Set<String> readOnlyTools = Set.of("read_file", "glob", "grep", "view");
 
-var hooks = new SessionHooks()
-    .setOnPreToolUse((input, invocation) -> {
-        if (!readOnlyTools.contains(input.getToolName())) {
-            return CompletableFuture.completedFuture(
-                PreToolUseHookOutput.deny(
-                    "Only read-only tools are allowed. \"" + input.getToolName() + "\" was blocked.")
-            );
-        }
-        return CompletableFuture.completedFuture(PreToolUseHookOutput.allow());
-    });
-
-var session = client.createSession(
-    new SessionConfig()
-        .setHooks(hooks)
-        .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-).get();
-```
-
-</details>
-
-<details>
-<summary><strong>Rust</strong></summary>
-
-```rust
-let read_only_tools: HashSet<&str> = ["read_file", "glob", "grep", "view"].into();
-
-let session = client.create_session(&SessionConfig {
-    hooks: Some(SessionHooks {
-        on_pre_tool_use: Some(Box::new(move |input, _inv| {
-            let allowed = read_only_tools.contains(input.tool_name.as_str());
-            Box::pin(async move {
-                if !allowed {
-                    Some(PreToolUseHookOutput {
-                        permission_decision: "deny".into(),
-                        permission_decision_reason: Some(format!(
-                            "Only read-only tools are allowed. \"{}\" was blocked.", input.tool_name
-                        )),
-                        ..Default::default()
-                    })
-                } else {
-                    Some(PreToolUseHookOutput { permission_decision: "allow".into(), ..Default::default() })
-                }
-            })
-        })),
-        ..Default::default()
-    }),
-    ..Default::default()
-}).await?;
-```
-
-</details>
-
-<details>
-<summary><strong>Ruby</strong></summary>
-
-```ruby
-READ_ONLY_TOOLS = %w[read_file glob grep view].freeze
-
-session = client.create_session(
-  on_permission_request: ->(_req, _inv) { { kind: "approved" } },
-  hooks: {
-    on_pre_tool_use: ->(input, _invocation) {
-      unless READ_ONLY_TOOLS.include?(input[:toolName])
-        return {
-          permissionDecision: "deny",
-          permissionDecisionReason:
-            "Only read-only tools are allowed. \"#{input[:toolName]}\" was blocked."
-        }
-      end
-      { permissionDecision: "allow" }
-    }
-  }
-)
-```
-
-</details>
-
-<details>
-<summary><strong>PHP</strong></summary>
-
-```php
-$readOnlyTools = ['read_file', 'glob', 'grep', 'view'];
-
-$session = $client->createSession([
-    'hooks' => [
-        'onPreToolUse' => function (array $input, array $invocation) use ($readOnlyTools): array {
-            if (!in_array($input['toolName'], $readOnlyTools, true)) {
-                return [
-                    'permissionDecision' => 'deny',
-                    'permissionDecisionReason' =>
-                        "Only read-only tools are allowed. \"{$input['toolName']}\" was blocked.",
-                ];
+SessionHooks hooks = new SessionHooks()
+        .onPreToolUse((input, sessionId) -> {
+            Object toolName = input.get("toolName");
+            if (!readOnlyTools.contains(toolName)) {
+                return Map.of(
+                        "permissionDecision", "deny",
+                        "permissionDecisionReason",
+                        "Only read-only tools are allowed. \"" + toolName + "\" was blocked.");
             }
-            return ['permissionDecision' => 'allow'];
-        },
-    ],
-    'onPermissionRequest' => fn($req, $inv) => ['kind' => 'approved'],
-]);
-```
+            return Map.of("permissionDecision", "allow");
+        });
 
-</details>
-
-<details>
-<summary><strong>Swift</strong></summary>
-
-```swift
-let readOnlyTools: Set<String> = ["read_file", "glob", "grep", "view"]
-
-let session = try await client.createSession(config: SessionConfig(
-    hooks: SessionHooks(
-        onPreToolUse: { input, invocation in
-            guard readOnlyTools.contains(input.toolName) else {
-                return PreToolUseHookOutput(
-                    permissionDecision: "deny",
-                    permissionDecisionReason:
-                        "Only read-only tools are allowed. \"\(input.toolName)\" was blocked."
-                )
-            }
-            return PreToolUseHookOutput(permissionDecision: "allow")
-        }
-    ),
-    onPermissionRequest: { _, _ in PermissionRequestResult(kind: .approved) }
-))
-```
-
-</details>
-
-<details>
-<summary><strong>Kotlin</strong></summary>
-
-```kotlin
-val readOnlyTools = setOf("read_file", "glob", "grep", "view")
-
-val session = client.createSession(SessionConfig(
-    hooks = SessionHooks(
-        onPreToolUse = { input, invocation ->
-            if (input.toolName !in readOnlyTools) {
-                PreToolUseHookOutput(
-                    permissionDecision = "deny",
-                    permissionDecisionReason =
-                        "Only read-only tools are allowed. \"${input.toolName}\" was blocked."
-                )
-            } else {
-                PreToolUseHookOutput(permissionDecision = "allow")
-            }
-        }
-    ),
-    onPermissionRequest = { _, _ -> PermissionRequestResult(kind = "approved") }
-))
-```
-
-</details>
-
-<details>
-<summary><strong>C++</strong></summary>
-
-```cpp
-std::unordered_set<std::string> readOnlyTools = {"read_file", "glob", "grep", "view"};
-
-auto session = client.createSession({
-    .hooks = {
-        .onPreToolUse = [&readOnlyTools](const PreToolUseHookInput& input,
-                                          const HookInvocation& inv)
-            -> std::optional<PreToolUseHookOutput> {
-            if (readOnlyTools.find(input.toolName) == readOnlyTools.end()) {
-                return PreToolUseHookOutput{
-                    .permissionDecision = "deny",
-                    .permissionDecisionReason =
-                        "Only read-only tools are allowed. \"" + input.toolName + "\" was blocked.",
-                };
-            }
-            return PreToolUseHookOutput{.permissionDecision = "allow"};
-        },
-    },
-    .onPermissionRequest = [](auto& req, auto& inv) {
-        return PermissionRequestResult{.kind = "approved"};
-    },
-});
+CopilotSession session = client.createSession(new SessionConfig()
+        .hooks(hooks)
+        .onPermissionRequest((request, id) -> new PermissionRequestResult("approve-once")));
 ```
 
 </details>
@@ -722,23 +481,26 @@ const ALLOWED_DIRS = ["/home/user/projects", "/tmp"];
 
 const session = await client.createSession({
     hooks: {
-        onPreToolUse: async (input) => {
-            if (["read_file", "write_file", "edit"].includes(input.toolName)) {
-                const filePath = (input.toolArgs as { path: string }).path;
-                const allowed = ALLOWED_DIRS.some((dir) => filePath.startsWith(dir));
+        handlers: {
+            onPreToolUse: async (input) => {
+                if (["read_file", "write_file", "edit"].includes(input.toolName)) {
+                    const filePath = (input.toolArgs as { path: string }).path;
+                    const allowed = ALLOWED_DIRS.some((dir) => filePath.startsWith(dir));
 
-                if (!allowed) {
-                    return {
-                        permissionDecision: "deny",
-                        permissionDecisionReason:
-                            `Access to "${filePath}" is outside the allowed directories.`,
-                    };
+                    if (!allowed) {
+                        return {
+                            permissionDecision: "deny",
+                            permissionDecisionReason: `Access to "${filePath}" is outside the allowed directories.`,
+                        };
+                    }
                 }
-            }
-            return { permissionDecision: "allow" };
+                return { permissionDecision: "allow" };
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -749,22 +511,24 @@ const DESTRUCTIVE_TOOLS = ["delete_file", "shell", "bash"];
 
 const session = await client.createSession({
     hooks: {
-        onPreToolUse: async (input) => {
-            if (DESTRUCTIVE_TOOLS.includes(input.toolName)) {
-                return { permissionDecision: "ask" };
-            }
-            return { permissionDecision: "allow" };
+        handlers: {
+            onPreToolUse: async (input) => {
+                if (DESTRUCTIVE_TOOLS.includes(input.toolName)) {
+                    return { permissionDecision: "ask" };
+                }
+                return { permissionDecision: "allow" };
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
-Returning `"ask"` delegates the decision to the user at runtime — useful for destructive actions where you want a human in the loop.
+Returning `"ask"` delegates the decision to the user at runtime, which is useful for destructive actions where you want a human in the loop.
 
----
-
-## Use Case: Auditing & Compliance
+## Use case: auditing and compliance
 
 Combine `onPreToolUse`, `onPostToolUse`, and the session lifecycle hooks to build a complete audit trail that records every action the agent takes.
 
@@ -775,7 +539,7 @@ Combine `onPreToolUse`, `onPostToolUse`, and the session lifecycle hooks to buil
 
 ```typescript
 interface AuditEntry {
-    timestamp: number;
+    timestamp: Date;
     sessionId: string;
     event: string;
     toolName?: string;
@@ -788,59 +552,63 @@ const auditLog: AuditEntry[] = [];
 
 const session = await client.createSession({
     hooks: {
-        onSessionStart: async (input, invocation) => {
-            auditLog.push({
-                timestamp: input.timestamp,
-                sessionId: invocation.sessionId,
-                event: "session_start",
-            });
-            return null;
-        },
-        onUserPromptSubmitted: async (input, invocation) => {
-            auditLog.push({
-                timestamp: input.timestamp,
-                sessionId: invocation.sessionId,
-                event: "user_prompt",
-                prompt: input.prompt,
-            });
-            return null;
-        },
-        onPreToolUse: async (input, invocation) => {
-            auditLog.push({
-                timestamp: input.timestamp,
-                sessionId: invocation.sessionId,
-                event: "tool_call",
-                toolName: input.toolName,
-                toolArgs: input.toolArgs,
-            });
-            return { permissionDecision: "allow" };
-        },
-        onPostToolUse: async (input, invocation) => {
-            auditLog.push({
-                timestamp: input.timestamp,
-                sessionId: invocation.sessionId,
-                event: "tool_result",
-                toolName: input.toolName,
-                toolResult: input.toolResult,
-            });
-            return null;
-        },
-        onSessionEnd: async (input, invocation) => {
-            auditLog.push({
-                timestamp: input.timestamp,
-                sessionId: invocation.sessionId,
-                event: "session_end",
-            });
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                auditLog.push({
+                    timestamp: input.timestamp,
+                    sessionId: invocation.sessionId,
+                    event: "session_start",
+                });
+                return null;
+            },
+            onUserPromptSubmitted: async (input, invocation) => {
+                auditLog.push({
+                    timestamp: input.timestamp,
+                    sessionId: invocation.sessionId,
+                    event: "user_prompt",
+                    prompt: input.prompt,
+                });
+                return null;
+            },
+            onPreToolUse: async (input, invocation) => {
+                auditLog.push({
+                    timestamp: input.timestamp,
+                    sessionId: invocation.sessionId,
+                    event: "tool_call",
+                    toolName: input.toolName,
+                    toolArgs: input.toolArgs,
+                });
+                return { permissionDecision: "allow" };
+            },
+            onPostToolUse: async (input, invocation) => {
+                auditLog.push({
+                    timestamp: input.timestamp,
+                    sessionId: invocation.sessionId,
+                    event: "tool_result",
+                    toolName: input.toolName,
+                    toolResult: input.toolResult,
+                });
+                return null;
+            },
+            onSessionEnd: async (input, invocation) => {
+                auditLog.push({
+                    timestamp: input.timestamp,
+                    sessionId: invocation.sessionId,
+                    event: "session_end",
+                });
 
-            // Persist the log — swap this with your own storage backend
-            await fs.promises.writeFile(
-                `audit-${invocation.sessionId}.json`,
-                JSON.stringify(auditLog, null, 2),
-            );
-            return null;
+                // Persist the log (swap this with your own storage backend)
+                await fs.promises.writeFile(
+                    `audit-${invocation.sessionId}.json`,
+                    JSON.stringify(auditLog, null, 2),
+                );
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -849,67 +617,79 @@ const session = await client.createSession({
 <details>
 <summary><strong>Python</strong></summary>
 
-<!-- docs-validate: skip -->
 ```python
 import json, aiofiles
+from copilot.session import PermissionDecisionApproveOnce
 
 audit_log = []
 
 async def on_session_start(input_data, invocation):
-    audit_log.append({
-        "timestamp": input_data["timestamp"],
-        "session_id": invocation["session_id"],
-        "event": "session_start",
-    })
+    audit_log.append(
+        {
+            "timestamp": input_data["timestamp"].isoformat(),
+            "session_id": invocation["session_id"],
+            "event": "session_start",
+        }
+    )
     return None
 
 async def on_user_prompt_submitted(input_data, invocation):
-    audit_log.append({
-        "timestamp": input_data["timestamp"],
-        "session_id": invocation["session_id"],
-        "event": "user_prompt",
-        "prompt": input_data["prompt"],
-    })
+    audit_log.append(
+        {
+            "timestamp": input_data["timestamp"].isoformat(),
+            "session_id": invocation["session_id"],
+            "event": "user_prompt",
+            "prompt": input_data["prompt"],
+        }
+    )
     return None
 
 async def on_pre_tool_use(input_data, invocation):
-    audit_log.append({
-        "timestamp": input_data["timestamp"],
-        "session_id": invocation["session_id"],
-        "event": "tool_call",
-        "tool_name": input_data["toolName"],
-        "tool_args": input_data["toolArgs"],
-    })
+    audit_log.append(
+        {
+            "timestamp": input_data["timestamp"].isoformat(),
+            "session_id": invocation["session_id"],
+            "event": "tool_call",
+            "tool_name": input_data["toolName"],
+            "tool_args": input_data["toolArgs"],
+        }
+    )
     return {"permissionDecision": "allow"}
 
 async def on_post_tool_use(input_data, invocation):
-    audit_log.append({
-        "timestamp": input_data["timestamp"],
-        "session_id": invocation["session_id"],
-        "event": "tool_result",
-        "tool_name": input_data["toolName"],
-        "tool_result": input_data["toolResult"],
-    })
+    audit_log.append(
+        {
+            "timestamp": input_data["timestamp"].isoformat(),
+            "session_id": invocation["session_id"],
+            "event": "tool_result",
+            "tool_name": input_data["toolName"],
+            "tool_result": input_data["toolResult"],
+        }
+    )
     return None
 
 async def on_session_end(input_data, invocation):
-    audit_log.append({
-        "timestamp": input_data["timestamp"],
-        "session_id": invocation["session_id"],
-        "event": "session_end",
-    })
+    audit_log.append(
+        {
+            "timestamp": input_data["timestamp"].isoformat(),
+            "session_id": invocation["session_id"],
+            "event": "session_end",
+        }
+    )
     async with aiofiles.open(f"audit-{invocation['session_id']}.json", "w") as f:
         await f.write(json.dumps(audit_log, indent=2))
     return None
 
 session = await client.create_session(
-    on_permission_request=lambda req, inv: {"kind": "approved"},
+    permissions={"on_request": lambda req, inv: PermissionDecisionApproveOnce()},
     hooks={
-        "on_session_start": on_session_start,
-        "on_user_prompt_submitted": on_user_prompt_submitted,
-        "on_pre_tool_use": on_pre_tool_use,
-        "on_post_tool_use": on_post_tool_use,
-        "on_session_end": on_session_end,
+        "handlers": {
+            "on_session_start": on_session_start,
+            "on_user_prompt_submitted": on_user_prompt_submitted,
+            "on_pre_tool_use": on_pre_tool_use,
+            "on_post_tool_use": on_post_tool_use,
+            "on_session_end": on_session_end,
+        }
     },
 )
 ```
@@ -919,34 +699,38 @@ session = await client.create_session(
 ### Redact secrets from tool results
 
 ```typescript
-const SECRET_PATTERNS = [
-    /(?:api[_-]?key|token|secret|password)\s*[:=]\s*["']?[\w\-\.]+["']?/gi,
-];
+const SECRET_PATTERNS = [/(?:api[_-]?key|token|secret|password)\s*[:=]\s*["']?[\w\-\.]+["']?/gi];
+
+const redact = (text: string) =>
+    SECRET_PATTERNS.reduce((result, pattern) => result.replace(pattern, "[REDACTED]"), text);
 
 const session = await client.createSession({
     hooks: {
-        onPostToolUse: async (input) => {
-            if (typeof input.toolResult !== "string") return null;
+        handlers: {
+            onPostToolUse: async (input) => {
+                const { textResultForLlm, sessionLog } = input.toolResult;
+                const redacted = {
+                    ...input.toolResult,
+                    textResultForLlm: redact(textResultForLlm),
+                    sessionLog: sessionLog && redact(sessionLog),
+                };
 
-            let redacted = input.toolResult;
-            for (const pattern of SECRET_PATTERNS) {
-                redacted = redacted.replace(pattern, "[REDACTED]");
-            }
-
-            return redacted !== input.toolResult
-                ? { modifiedResult: redacted }
-                : null;
+                return redacted.textResultForLlm !== textResultForLlm ||
+                    redacted.sessionLog !== sessionLog
+                    ? { modifiedResult: redacted }
+                    : null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
----
+## Use case: notifications and sounds
 
-## Use Case: Notifications & Sounds
-
-Hooks fire in your application's process, so you can trigger any side-effect — desktop notifications, sounds, Slack messages, or webhook calls.
+Hooks fire in your application's process, so you can trigger any side-effect: desktop notifications, sounds, Slack messages, or webhook calls.
 
 ### Desktop notification on session events
 
@@ -958,22 +742,26 @@ import notifier from "node-notifier"; // npm install node-notifier
 
 const session = await client.createSession({
     hooks: {
-        onSessionEnd: async (input, invocation) => {
-            notifier.notify({
-                title: "Copilot Session Complete",
-                message: `Session ${invocation.sessionId.slice(0, 8)} finished (${input.reason}).`,
-            });
-            return null;
-        },
-        onErrorOccurred: async (input) => {
-            notifier.notify({
-                title: "Copilot Error",
-                message: input.error.slice(0, 200),
-            });
-            return null;
+        handlers: {
+            onSessionEnd: async (input, invocation) => {
+                notifier.notify({
+                    title: "Copilot Session Complete",
+                    message: `Session ${invocation.sessionId.slice(0, 8)} finished (${input.reason}).`,
+                });
+                return null;
+            },
+            onErrorOccurred: async (input) => {
+                notifier.notify({
+                    title: "Copilot Error",
+                    message: input.error.slice(0, 200),
+                });
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -984,28 +772,40 @@ const session = await client.createSession({
 
 ```python
 import subprocess
+from copilot import CopilotClient
+from copilot.session import PermissionDecisionApproveOnce
+
+client = CopilotClient(mode="coding-agent")
 
 async def on_session_end(input_data, invocation):
     sid = invocation["session_id"][:8]
     reason = input_data["reason"]
-    subprocess.Popen([
-        "notify-send", "Copilot Session Complete",
-        f"Session {sid} finished ({reason}).",
-    ])
+    subprocess.Popen(
+        [
+            "notify-send",
+            "Copilot Session Complete",
+            f"Session {sid} finished ({reason}).",
+        ]
+    )
     return None
 
 async def on_error_occurred(input_data, invocation):
-    subprocess.Popen([
-        "notify-send", "Copilot Error",
-        input_data["error"][:200],
-    ])
+    subprocess.Popen(
+        [
+            "notify-send",
+            "Copilot Error",
+            input_data["error"][:200],
+        ]
+    )
     return None
 
 session = await client.create_session(
-    on_permission_request=lambda req, inv: {"kind": "approved"},
+    permissions={"on_request": lambda req, inv: PermissionDecisionApproveOnce()},
     hooks={
-        "on_session_end": on_session_end,
-        "on_error_occurred": on_error_occurred,
+        "handlers": {
+            "on_session_end": on_session_end,
+            "on_error_occurred": on_error_occurred,
+        }
     },
 )
 ```
@@ -1019,17 +819,21 @@ import { exec } from "node:child_process";
 
 const session = await client.createSession({
     hooks: {
-        onPostToolUse: async (input) => {
-            // macOS: play a system sound after every tool call
-            exec("afplay /System/Library/Sounds/Pop.aiff");
-            return null;
-        },
-        onErrorOccurred: async () => {
-            exec("afplay /System/Library/Sounds/Basso.aiff");
-            return null;
+        handlers: {
+            onPostToolUse: async (input) => {
+                // macOS: play a system sound after every tool call
+                exec("afplay /System/Library/Sounds/Pop.aiff");
+                return null;
+            },
+            onErrorOccurred: async () => {
+                exec("afplay /System/Library/Sounds/Basso.aiff");
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -1040,26 +844,28 @@ const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL!;
 
 const session = await client.createSession({
     hooks: {
-        onErrorOccurred: async (input, invocation) => {
-            if (!input.recoverable) {
-                await fetch(SLACK_WEBHOOK_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        text: ` Unrecoverable error in session \`${invocation.sessionId.slice(0, 8)}\`:\n\`\`\`${input.error}\`\`\``,
-                    }),
-                });
-            }
-            return null;
+        handlers: {
+            onErrorOccurred: async (input, invocation) => {
+                if (!input.recoverable) {
+                    await fetch(SLACK_WEBHOOK_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            text: `Unrecoverable error in session \`${invocation.sessionId.slice(0, 8)}\`:\n\`\`\`${input.error}\`\`\``,
+                        }),
+                    });
+                }
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
----
-
-## Use Case: Prompt Enrichment
+## Use case: prompt enrichment
 
 Use `onSessionStart` and `onUserPromptSubmitted` to automatically inject context so users don't have to repeat themselves.
 
@@ -1068,20 +874,22 @@ Use `onSessionStart` and `onUserPromptSubmitted` to automatically inject context
 ```typescript
 const session = await client.createSession({
     hooks: {
-        onSessionStart: async (input) => {
-            const pkg = JSON.parse(
-                await fs.promises.readFile("package.json", "utf-8"),
-            );
-            return {
-                additionalContext: [
-                    `Project: ${pkg.name} v${pkg.version}`,
-                    `Node: ${process.version}`,
-                    `CWD: ${input.cwd}`,
-                ].join("\n"),
-            };
+        handlers: {
+            onSessionStart: async (input) => {
+                const pkg = JSON.parse(await fs.promises.readFile("package.json", "utf-8"));
+                return {
+                    additionalContext: [
+                        `Project: ${pkg.name} v${pkg.version}`,
+                        `Node: ${process.version}`,
+                        `Working directory: ${input.workingDirectory}`,
+                    ].join("\n"),
+                };
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -1089,51 +897,57 @@ const session = await client.createSession({
 
 ```typescript
 const SHORTCUTS: Record<string, string> = {
-    "/fix":      "Find and fix all errors in the current file",
-    "/test":     "Write comprehensive unit tests for this code",
-    "/explain":  "Explain this code in detail",
+    "/fix": "Find and fix all errors in the current file",
+    "/test": "Write comprehensive unit tests for this code",
+    "/explain": "Explain this code in detail",
     "/refactor": "Refactor this code to improve readability",
 };
 
 const session = await client.createSession({
     hooks: {
-        onUserPromptSubmitted: async (input) => {
-            for (const [shortcut, expansion] of Object.entries(SHORTCUTS)) {
-                if (input.prompt.startsWith(shortcut)) {
-                    const rest = input.prompt.slice(shortcut.length).trim();
-                    return { modifiedPrompt: rest ? `${expansion}: ${rest}` : expansion };
+        handlers: {
+            onUserPromptSubmitted: async (input) => {
+                for (const [shortcut, expansion] of Object.entries(SHORTCUTS)) {
+                    if (input.prompt.startsWith(shortcut)) {
+                        const rest = input.prompt.slice(shortcut.length).trim();
+                        return { modifiedPrompt: rest ? `${expansion}: ${rest}` : expansion };
+                    }
                 }
-            }
-            return null;
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
----
+## Use case: error handling and recovery
 
-## Use Case: Error Handling & Recovery
-
-The `onErrorOccurred` hook gives you a chance to react to failures — whether that means retrying, notifying a human, or gracefully shutting down.
+The `onErrorOccurred` hook gives you a chance to react to failures, whether that means retrying, notifying a human, or gracefully shutting down.
 
 ### Retry transient model errors
 
 ```typescript
 const session = await client.createSession({
     hooks: {
-        onErrorOccurred: async (input) => {
-            if (input.errorContext === "model_call" && input.recoverable) {
-                return {
-                    errorHandling: "retry",
-                    retryCount: 3,
-                    userNotification: "Temporary model issue — retrying…",
-                };
-            }
-            return null;
+        handlers: {
+            onErrorOccurred: async (input) => {
+                if (input.errorContext === "model_call" && input.recoverable) {
+                    return {
+                        errorHandling: "retry",
+                        retryCount: 3,
+                        userNotification: "Temporary model issue, retrying...",
+                    };
+                }
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -1141,68 +955,74 @@ const session = await client.createSession({
 
 ```typescript
 const FRIENDLY_MESSAGES: Record<string, string> = {
-    model_call:      "The AI model is temporarily unavailable. Please try again.",
-    tool_execution:  "A tool encountered an error. Check inputs and try again.",
-    system:          "A system error occurred. Please try again later.",
+    model_call: "The AI model is temporarily unavailable. Please try again.",
+    tool_execution: "A tool encountered an error. Check inputs and try again.",
+    system: "A system error occurred. Please try again later.",
 };
 
 const session = await client.createSession({
     hooks: {
-        onErrorOccurred: async (input) => {
-            return {
-                userNotification: FRIENDLY_MESSAGES[input.errorContext] ?? input.error,
-            };
+        handlers: {
+            onErrorOccurred: async (input) => {
+                return {
+                    userNotification: FRIENDLY_MESSAGES[input.errorContext] ?? input.error,
+                };
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
----
+## Use case: session metrics
 
-## Use Case: Session Metrics
-
-Track how long sessions run, how many tools are invoked, and why sessions end — useful for dashboards and cost monitoring.
+Track how long sessions run, how many tools are invoked, and why sessions end. This is useful for dashboards and cost monitoring.
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
-const metrics = new Map<string, { start: number; toolCalls: number; prompts: number }>();
+const metrics = new Map<string, { start: Date; toolCalls: number; prompts: number }>();
 
 const session = await client.createSession({
     hooks: {
-        onSessionStart: async (input, invocation) => {
-            metrics.set(invocation.sessionId, {
-                start: input.timestamp,
-                toolCalls: 0,
-                prompts: 0,
-            });
-            return null;
-        },
-        onUserPromptSubmitted: async (_input, invocation) => {
-            metrics.get(invocation.sessionId)!.prompts++;
-            return null;
-        },
-        onPreToolUse: async (_input, invocation) => {
-            metrics.get(invocation.sessionId)!.toolCalls++;
-            return { permissionDecision: "allow" };
-        },
-        onSessionEnd: async (input, invocation) => {
-            const m = metrics.get(invocation.sessionId)!;
-            const durationSec = (input.timestamp - m.start) / 1000;
+        handlers: {
+            onSessionStart: async (input, invocation) => {
+                metrics.set(invocation.sessionId, {
+                    start: input.timestamp,
+                    toolCalls: 0,
+                    prompts: 0,
+                });
+                return null;
+            },
+            onUserPromptSubmitted: async (_input, invocation) => {
+                metrics.get(invocation.sessionId)!.prompts++;
+                return null;
+            },
+            onPreToolUse: async (_input, invocation) => {
+                metrics.get(invocation.sessionId)!.toolCalls++;
+                return { permissionDecision: "allow" };
+            },
+            onSessionEnd: async (input, invocation) => {
+                const m = metrics.get(invocation.sessionId)!;
+                const durationSec = (input.timestamp.getTime() - m.start.getTime()) / 1000;
 
-            console.log(
-                `Session ${invocation.sessionId.slice(0, 8)}: ` +
-                `${durationSec.toFixed(1)}s, ${m.prompts} prompts, ` +
-                `${m.toolCalls} tool calls, ended: ${input.reason}`,
-            );
+                console.log(
+                    `Session ${invocation.sessionId.slice(0, 8)}: ` +
+                        `${durationSec.toFixed(1)}s, ${m.prompts} prompts, ` +
+                        `${m.toolCalls} tool calls, ended: ${input.reason}`,
+                );
 
-            metrics.delete(invocation.sessionId);
-            return null;
+                metrics.delete(invocation.sessionId);
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -1212,7 +1032,12 @@ const session = await client.createSession({
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
+from copilot.session import PermissionDecisionApproveOnce
+
 session_metrics = {}
+
+client = CopilotClient(mode="coding-agent")
 
 async def on_session_start(input_data, invocation):
     session_metrics[invocation["session_id"]] = {
@@ -1232,7 +1057,7 @@ async def on_pre_tool_use(input_data, invocation):
 
 async def on_session_end(input_data, invocation):
     m = session_metrics.pop(invocation["session_id"])
-    duration = (input_data["timestamp"] - m["start"]) / 1000
+    duration = (input_data["timestamp"] - m["start"]).total_seconds()
     sid = invocation["session_id"][:8]
     print(
         f"Session {sid}: {duration:.1f}s, {m['prompts']} prompts, "
@@ -1241,83 +1066,93 @@ async def on_session_end(input_data, invocation):
     return None
 
 session = await client.create_session(
-    on_permission_request=lambda req, inv: {"kind": "approved"},
+    permissions={"on_request": lambda req, inv: PermissionDecisionApproveOnce()},
     hooks={
-        "on_session_start": on_session_start,
-        "on_user_prompt_submitted": on_user_prompt_submitted,
-        "on_pre_tool_use": on_pre_tool_use,
-        "on_session_end": on_session_end,
+        "handlers": {
+            "on_session_start": on_session_start,
+            "on_user_prompt_submitted": on_user_prompt_submitted,
+            "on_pre_tool_use": on_pre_tool_use,
+            "on_session_end": on_session_end,
+        }
     },
 )
 ```
 
 </details>
 
----
+## Combining hooks
 
-## Combining Hooks
-
-Hooks compose naturally. A single `hooks` object can handle permissions **and** auditing **and** notifications — each hook does its own job.
+Hooks compose naturally. A single `hooks` object can handle permissions **and** auditing **and** notifications, and each hook does its own job.
 
 ```typescript
 const session = await client.createSession({
     hooks: {
-        onSessionStart: async (input) => {
-            console.log(`[audit] session started in ${input.cwd}`);
-            return { additionalContext: "Project uses TypeScript and Vitest." };
-        },
-        onPreToolUse: async (input) => {
-            console.log(`[audit] tool requested: ${input.toolName}`);
-            if (input.toolName === "shell") {
-                return { permissionDecision: "ask" };
-            }
-            return { permissionDecision: "allow" };
-        },
-        onPostToolUse: async (input) => {
-            console.log(`[audit] tool completed: ${input.toolName}`);
-            return null;
-        },
-        onErrorOccurred: async (input) => {
-            console.error(`[alert] ${input.errorContext}: ${input.error}`);
-            return null;
-        },
-        onSessionEnd: async (input, invocation) => {
-            console.log(`[audit] session ${invocation.sessionId.slice(0, 8)} ended: ${input.reason}`);
-            return null;
+        handlers: {
+            onSessionStart: async (input) => {
+                console.log(`[audit] session started in ${input.workingDirectory}`);
+                return { additionalContext: "Project uses TypeScript and Vitest." };
+            },
+            onPreToolUse: async (input) => {
+                console.log(`[audit] tool requested: ${input.toolName}`);
+                if (input.toolName === "shell") {
+                    return { permissionDecision: "ask" };
+                }
+                return { permissionDecision: "allow" };
+            },
+            onPostToolUse: async (input) => {
+                console.log(`[audit] tool completed: ${input.toolName}`);
+                return null;
+            },
+            onErrorOccurred: async (input) => {
+                console.error(`[alert] ${input.errorContext}: ${input.error}`);
+                return null;
+            },
+            onSessionEnd: async (input, invocation) => {
+                console.log(
+                    `[audit] session ${invocation.sessionId.slice(0, 8)} ended: ${input.reason}`,
+                );
+                return null;
+            },
         },
     },
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
-## Best Practices
+## Best practices
 
-1. **Keep hooks fast.** Every hook runs inline — slow hooks delay the conversation. Offload heavy work (database writes, HTTP calls) to a background queue when possible.
+1. **Keep hooks fast.** Every hook runs inline, so slow hooks delay the conversation. Offload heavy work (database writes, HTTP calls) to a background queue when possible.
 
-2. **Return `null` when you have nothing to change.** This tells the SDK to proceed with defaults and avoids unnecessary object allocation.
+1. **Return `null` when you have nothing to change.** This tells the SDK to proceed with defaults and avoids unnecessary object allocation.
 
-3. **Be explicit with permission decisions.** Returning `{ permissionDecision: "allow" }` is clearer than returning `null`, even though both allow the tool.
+1. **Be explicit with permission decisions.** Returning `{ permissionDecision: "allow" }` is clearer than returning `null`, even though both allow the tool.
 
-4. **Don't swallow critical errors.** It's fine to suppress recoverable tool errors, but always log or alert on unrecoverable ones.
+1. **Don't swallow critical errors.** It's fine to suppress recoverable tool errors, but always log or alert on unrecoverable ones.
 
-5. **Use `additionalContext` instead of `modifiedPrompt` when possible.** Appending context preserves the user's original intent while still guiding the model.
+1. **Use `additionalContext` instead of `modifiedPrompt` when possible.** Appending context preserves the user's original intent while still guiding the model.
 
-6. **Scope state by session ID.** If you track per-session data, key it on `invocation.sessionId` and clean up in `onSessionEnd`.
+1. **Scope state by session ID.** If you track per-session data, key it on `invocation.sessionId` and clean up in `onSessionEnd`.
 
 ## Reference
 
 For full type definitions, input/output field tables, and additional examples for every hook, see the API reference:
 
-- [Hooks Overview](../hooks/index.md)
-- [Pre-Tool Use](../hooks/pre-tool-use.md)
-- [Post-Tool Use](../hooks/post-tool-use.md)
-- [User Prompt Submitted](../hooks/user-prompt-submitted.md)
-- [Session Lifecycle](../hooks/session-lifecycle.md)
-- [Error Handling](../hooks/error-handling.md)
+* [Hook metadata](#hook-metadata) and [Hook invocation context](#hook-invocation-context) (on this page)
+* [Pre-Tool Use](Hooks-Pre-Tool-Use)
+* [Pre-MCP Tool Call](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/hooks/pre-mcp-tool-call.md)
+* [Post-Tool Use](Hooks-Post-Tool-Use)
+* [User Prompt Submitted](Hooks-User-Prompt-Submitted)
+* [User Prompt Transformed](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/hooks/user-prompt-transformed.md)
+* [Session Lifecycle](Hooks-Session-Lifecycle)
+* [Agent Stop](Hooks-Session-Lifecycle#agent-stop-hook)
+* [Error Handling](Hooks-Error-Handling)
 
-## See Also
+## See also
 
-- [Getting Started](../getting-started.md)
-- [Custom Agents & Sub-Agent Orchestration](./custom-agents.md)
-- [Streaming Session Events](./streaming-events.md)
-- [Debugging Guide](../troubleshooting/debugging.md)
+* [Getting Started](Getting-Started)
+* [Custom Tools](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/getting-started.md#step-4-add-a-custom-tool)
+* [Custom Agents & Sub-Agent Orchestration](Custom-Agents)
+* [Streaming Session Events](Streaming-Events)
+* [Debugging Guide](Debugging)

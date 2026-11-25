@@ -1,51 +1,62 @@
 # Changelog
-  
-  ## v3.1.0 (2026-11-25)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0) for full details.
-  
-  ## v3.0.0 (2026-11-23)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.0.0) for full details.
-  
-  ## v2.5.3 (2026-08-22)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.3) for full details.
-  
-  ## v2.5.2 (2026-08-21)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.2) for full details.
-  
-  ## v2.5.1 (2026-08-21)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.1) for full details.
-  
-  ## v2.5.0 (2026-08-21)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.0) for full details.
-  
-  ## v2.4.0 (2026-07-08)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.4.0) for full details.
-  
-  ## v2.3.0 (2026-05-25)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.3.0) for full details.
-  
-  ## v2.2.1 (2026-05-06)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.2.1) for full details.
-  
-  ## v2.2.0 (2026-05-04)
-  
-  See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.2.0) for full details.
 
+## v3.1.0 (2026-11-24)
+
+Upstream sync with Microsoft Copilot SDK 2.0.3-preview.0, ported to all 40 SDKs. Existing handlers compile unchanged.
+
+- **MCP secret store:** `mcp.secrets.save`, `delete`, and `deleteServer` (experimental, Copilot CLI 1.0.116 or newer).
+- **Plugin extension approvals:** `permissions.extensionApprovals.grant`, `list`, and `revoke` (experimental, Copilot CLI 1.0.116 or newer).
+- **Ask-user image answers:** `imageAttachmentConstraints` on requests and base64 image `attachments` on responses. Rust, Haskell, and Ada use a separate image response type and handler option.
+- **Ask-user handlers** added or wired in 18 additional SDKs where `userInput.request` never reached a handler before.
+- **Elicitation metadata:** `requestId` and `_meta` passthrough in the SDKs that dispatch elicitation requests.
+- **Publishing:** npm, PyPI, NuGet, RubyGems, and crates.io publish with trusted publishing (OIDC).
+- **Known issue:** the Erlang SDK can't complete a handshake with a real Copilot CLI (predates v3.1.0). The fix is coming in v3.1.1.
+
+Full notes: [CHANGELOG](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/CHANGELOG.md) and the [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.1.0).
+
+## v3.0.0 (2026-11-23)
+
+SDK protocol 4 in all 40 SDKs (Copilot CLI 1.0.113 or newer), the Microsoft Copilot SDK 2.0 sync for the core SDKs (breaking changes, see the [Migration Guide](Migration-Guide)), and the v2.6 feature wave in the 36 additional SDKs.
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v3.0.0) for full details.
+
+## v2.5.3 (2026-08-22)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.3) for full details.
+
+## v2.5.2 (2026-08-21)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.2) for full details.
+
+## v2.5.1 (2026-08-21)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.1) for full details.
+
+## v2.5.0 (2026-08-21)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.5.0) for full details.
+
+## v2.4.0 (2026-07-08)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.4.0) for full details.
+
+## v2.3.0 (2026-05-25)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.3.0) for full details.
+
+## v2.2.1 (2026-05-06)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.2.1) for full details.
+
+## v2.2.0 (2026-05-04)
+
+See [GitHub Release](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/releases/tag/v2.2.0) for full details.
 ## v2.1.2 (2026-05-03)
 
 ### Fixed
-- **CI:** Go SDK tests — bump go-version to 1.25, use `reflect.Pointer`
-- **CI:** Node.js SDK tests — add `ignoreDeprecations: "6.0"`, `rootDir`, `forceExit` for Vitest
-- **CI:** Python SDK tests — make `ty` check non-blocking
+- **CI:** Go SDK tests: bump go-version to 1.25, use `reflect.Pointer`
+- **CI:** Node.js SDK tests: add `ignoreDeprecations: "6.0"`, `rootDir`, `forceExit` for Vitest
+- **CI:** Python SDK tests: make `ty` check non-blocking
 - **Publish:** CRAN R escape syntax fix
 - **Publish:** Hackage cabal sdist module path fix (CopilotE2E.TestHarness)
 

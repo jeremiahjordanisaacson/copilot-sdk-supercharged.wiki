@@ -1,130 +1,210 @@
 # SDK Reference by Language
 
-Each SDK implements the same core API surface adapted to its language idioms. This page provides a quick reference for all 40 SDKs.
+Every SDK exposes the same model: a **client** that owns the connection to the Copilot runtime, and **sessions** that hold conversations. Names follow each language's conventions. This page is a map; each SDK's README in the repo is the full API reference.
 
-## Core API Surface
+There are two API families in v3.1.0:
 
-Every SDK exposes these primary interfaces:
+- **Core SDKs (Node.js, Python, Go, .NET)** follow Microsoft Copilot SDK 2.0: an explicit client mode, runtime connection objects, and grouped options.
+- **36 additional SDKs** keep their existing flat options and translate them to the SDK protocol 4 payload internally. Their client mode is optional and defaults to `coding-agent`.
+
+## Core SDKs
 
 ### Client
-| Method | Description |
-|--------|-------------|
-| `new` / `create` | Create a client instance with options |
-| `start()` | Start the CLI server process |
-| `stop()` | Stop the CLI server and clean up |
-| `createSession(config)` | Create a new conversational session |
-| `listSessions()` | List active sessions |
-| `ping()` | Health check the CLI server |
-| `getAuthStatus()` | Check authentication state |
-| `listModels()` | List available LLM models |
+
+| Operation | Node.js | Python | Go | .NET |
+|-----------|---------|--------|----|------|
+| Start | `start` | `start` | `Start` | `StartAsync` |
+| Stop | `stop` | `stop` | `Stop` | `StopAsync` |
+| Force stop | `forceStop` | `force_stop` | `ForceStop` | `ForceStopAsync` |
+| Create a session | `createSession` | `create_session` | `CreateSession` | `CreateSessionAsync` |
+| Resume a session | `resumeSession` | `resume_session` | `ResumeSession` | `ResumeSessionAsync` |
+| List sessions | `listSessions` | `list_sessions` | `ListSessions` | `ListSessionsAsync` |
+| Delete a session | `deleteSession` | `delete_session` | `DeleteSession` | `DeleteSessionAsync` |
+| Session metadata | `getSessionMetadata` | `get_session_metadata` | `GetSessionMetadata` | `GetSessionMetadataAsync` |
+| Last session ID | `getLastSessionId` | `get_last_session_id` | `GetLastSessionID` | `GetLastSessionIdAsync` |
+| Ping | `ping` | `ping` | `Ping` | `PingAsync` |
+| Runtime status | `getStatus` | `get_status` | `GetStatus` | `GetStatusAsync` |
+| Auth status | `getAuthStatus` | `get_auth_status` | `GetAuthStatus` | `GetAuthStatusAsync` |
+| List models | `listModels` | `list_models` | `ListModels` | `ListModelsAsync` |
+
+Generated RPC namespaces are available as `client.rpc` and `session.rpc` (Node.js and Python), `client.RPC` (Go), and `client.Rpc` (.NET). The v3.1.0 server-scoped RPCs live there, for example `client.rpc.mcp.secrets.save(...)` in Node.js.
 
 ### Session
-| Method | Description |
-|--------|-------------|
-| `send(message, options?)` | Send a message to the agent |
-| `sendAndWait(message)` | Send and wait for complete response |
-| `on(eventType, handler)` | Subscribe to session events |
-| `getMessages()` | Get session message history |
-| `getMetadata()` | Get session metadata |
-| `destroy()` / `disconnect()` | End the session |
-| `resume(sessionId)` | Resume a previous session |
 
-### Session Config
-| Option | Type | Description |
-|--------|------|-------------|
-| `model` | string | LLM model to use |
-| `agent` | string | Agent identifier |
-| `systemMessage` | object | System prompt configuration |
-| `allowedTools` / `excludedTools` | string[] | Tool visibility control |
-| `workingDirectory` | string | Working directory for file operations |
-| `env` | map | Environment variables |
-| `skills` | object[] | Preloaded skill content |
-| `mcpServers` | object[] | MCP server configurations |
-| `sessionFs` | object | Session-scoped filesystem config |
-| `idleTimeout` | number | Auto-cleanup timeout (ms) |
+| Operation | Node.js | Python | Go | .NET |
+|-----------|---------|--------|----|------|
+| Send | `send` | `send` | `Send` | `SendAsync` |
+| Send and wait | `sendAndWait` | `send_and_wait` | `SendAndWait` | `SendAndWaitAsync` |
+| Subscribe to events | `on` | `on` | `On` | `On<T>` |
+| Event history | `getEvents` | `get_events` | `GetEvents` | `GetEventsAsync` |
+| Abort the current turn | `abort` | `abort` | `Abort` | `AbortAsync` |
+| Switch model | `setModel` | `set_model` | `SetModel` | `SetModelAsync` |
+| Disconnect | `disconnect` | `disconnect` | `Disconnect` | `DisposeAsync` |
 
-## Base SDKs (4 languages)
+`disconnect` releases the session but keeps its data on disk so you can resume it. `deleteSession` removes it permanently.
 
-### Node.js / TypeScript
+### Client options
+
+| Option | Purpose |
+|--------|---------|
+| `mode` | Required. `"coding-agent"` (CLI-like tools and defaults) or `"empty"` (enable each capability explicitly) |
+| `runtime` | How to reach the runtime: `RuntimeConnection.forInProcess()` (the default), `forSpawnedStdio()`, `forSpawnedTcp()`, `forTcp(host, port)`, or `forDefault()` |
+| `observability` | `logLevel`, `telemetry`, `onGetTraceContext` |
+| `github` | `token`, `useLoggedInUser`, `onTelemetry` |
+| `models` | `onListModels`, `requestHandler` |
+| `plugins`, `extensions`, `installations` | Built-in plugin directories, the extension launch provider, the installation confirmation handler |
+| `sessionFs`, `network`, `entra`, `clientInfo` | Stay at the root |
+
+Owned runtime connections also take `baseDirectory` and `sessionIdleTimeoutSeconds`. Only spawned connections take `path`, `args`, `env`, and `workingDirectory`. Names above are Node.js; Python uses `snake_case` keyword arguments and Go and .NET use `PascalCase` fields.
+
+### Session options
+
+`model`, `workingDirectory`, `systemMessage`, `clientName`, `configDirectory`, and `enableConfigDiscovery` stay at the root. Everything else is grouped:
+
+| Group | Examples |
+|-------|----------|
+| `inference` | `reasoningEffort`, `providers`, `models`, `defaultProvider`, `enableCitations` |
+| `tools` | `definitions`, `availableTools`, `excludedTools`, `search` |
+| `permissions` | `onRequest`, `mode`, `sandbox` |
+| `interaction` | `onUserInputRequest`, `onElicitationRequest`, `onShellAuthenticationRequest`, `commands`, `askUserVariant` |
+| `events` | `streaming`, `includeSubAgentStreamingEvents`, `onEvent` |
+| `agents` | `definitions`, `default`, `selected`, `directories` |
+| `skills` | `directories`, `disabledSkills`, `provider`, `enabled` |
+| `mcp` | `servers`, `disabledServers`, `onAuthRequest`, `oauthTokenStorage` |
+| `github` | `token`, `tokenProvider`, `capi`, `mcp` |
+| `filesystem` | `additionalDirectories`, `trackFileChanges`, `trustWorkingDirectory` (create only) |
+| `execution` | `limits`, `autopilot` |
+| `instructions` | `directories`, `skipCustomInstructions` |
+| `hooks` | `handlers`, `directories`, `enableRepositoryHooks` |
+| `git` | `coauthorEnabled`, `enableHostGitOperations` |
+| `state` | `infiniteSessions`, `memory`, `createSessionFsProvider` |
+| `plugins`, `canvases`, `extensions`, `experiments`, `policy` | Plugin directories, canvases, extension identity, feature flags, managed policy |
+
+`sessionId`, `name`, and `cloud` are create-only. Resume adds `continuePendingWork`, `allowTranscriptRecovery`, and `suppressResumeEvent`. The [v2 breaking changes guide](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/v2-breaking-changes.md) maps every old flat option to its group.
+
+### Example (Node.js)
+
 ```typescript
-import { CopilotClient } from "copilot-sdk-supercharged";
+import { approveAll, CopilotClient, RuntimeConnection } from "copilot-sdk-supercharged";
 
-const client = new CopilotClient({ cliPath: "/path/to/copilot" });
-await client.start();
-const session = await client.createSession({ model: "gpt-5" });
-session.on("assistant.message", (e) => console.log(e.data.content));
-await session.send("Hello!");
-session.destroy();
+const client = new CopilotClient({
+    mode: "coding-agent",
+    runtime: RuntimeConnection.forSpawnedStdio(), // omit to host the runtime in-process
+    observability: { logLevel: "debug" },
+    github: { token: process.env.COPILOT_GITHUB_TOKEN },
+});
+
+const session = await client.createSession({
+    model: "gpt-5",
+    permissions: { onRequest: approveAll },
+    inference: { reasoningEffort: "medium" },
+    events: { streaming: true },
+});
+
+session.on("assistant.message", (event) => console.log(event.data.content));
+await session.sendAndWait({ prompt: "Hello!" });
+
+await session.disconnect();
 await client.stop();
 ```
 
 ### Python
+
 ```python
 from copilot import CopilotClient
+from copilot.session import PermissionHandler
 
-async with CopilotClient() as client:
-    async with await client.create_session(model="gpt-5") as session:
-        session.on(on_event)
-        await session.send("Hello!")
+async with CopilotClient(mode="coding-agent") as client:
+    async with await client.create_session(
+        model="gpt-5",
+        permissions={"on_request": PermissionHandler.approve_all},
+        inference={"reasoning_effort": "medium"},
+        events={"streaming": True},
+    ) as session:
+        response = await session.send_and_wait("Hello!")
 ```
 
 ### Go
+
 ```go
-client, _ := copilot.NewClient(copilot.ClientOptions{CLIPath: cliPath})
+client := copilot.NewClient(&copilot.ClientOptions{Mode: copilot.ModeCodingAgent})
+if err := client.Start(ctx); err != nil {
+	log.Fatal(err)
+}
 defer client.Stop()
-session, _ := client.CreateSession(copilot.SessionConfig{Model: "gpt-5"})
+
+session, err := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	Model:       "gpt-5",
+	Permissions: copilot.SessionPermissionOptions{OnRequest: copilot.PermissionHandler.ApproveAll},
+	Events:      copilot.SessionEventOptions{Streaming: copilot.Bool(true)},
+})
+if err != nil {
+	log.Fatal(err)
+}
 defer session.Disconnect()
-result, _ := session.SendAndWait("Hello!")
+
+response, err := session.SendAndWait(ctx, copilot.MessageOptions{Prompt: "Hello!"})
 ```
 
-### .NET / C#
+### .NET
+
 ```csharp
-using var client = new CopilotClient(new() { CliPath = cliPath });
-await client.StartAsync();
-var session = await client.CreateSessionAsync(new() { Model = "gpt-5" });
-session.OnEvent += (s, e) => Console.WriteLine(e.Data);
-await session.SendAsync("Hello!");
+using Microsoft.Copilot;
+
+await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent });
+await using var session = await client.CreateSessionAsync(new CreateSessionOptions
+{
+    Model = "gpt-5",
+    Permissions = new SessionPermissionOptions { OnRequest = PermissionHandler.ApproveAll },
+    Events = new SessionEventOptions { Streaming = true },
+});
+var response = await session.SendAndWaitAsync(new MessageOptions { Prompt = "Hello!" });
+Console.WriteLine(response?.Data.Content);
 ```
 
 ## Additional SDKs (36 languages)
 
-| Language | Entry Point | Key Types |
-|----------|-------------|-----------|
-| **Java** | `CopilotClient`, `CopilotSession` | `Types.SessionEvent`, `SessionConfig` |
-| **Rust** | `CopilotClient`, `Session` | `SessionEvent`, `SessionConfig` |
-| **Ruby** | `Copilot::Client`, `Copilot::Session` | `Types::SessionEvent` |
-| **PHP** | `CopilotClient`, `CopilotSession` | `Types\SessionEvent` |
-| **Kotlin** | `CopilotClient`, `CopilotSession` | `Types.SessionEvent` |
-| **Dart** | `CopilotClient`, `CopilotSession` | `SessionEvent`, `SessionConfig` |
-| **Lua** | `copilot.client`, `copilot.session` | `types.SessionEvent` |
-| **Swift** | `CopilotClient`, `CopilotSession` | `SessionEvent`, `SessionConfig` |
-| **C++** | `copilot::Client`, `copilot::Session` | `SessionEvent` |
-| **C** | `copilot_client_t`, `copilot_session_t` | `copilot_session_event_t` |
-| **Scala** | `CopilotClient`, `CopilotSession` | `Types.SessionEvent` |
-| **R** | `CopilotClient`, `CopilotSession` | `SessionEvent` (R6 class) |
-| **Perl** | `GitHub::Copilot::Client` | `Types::SessionEvent` |
-| **Elixir** | `Copilot.Client`, `Copilot.Session` | `%{type, data, ...}` map |
-| **Shell** | `copilot_start`, `copilot_send` | JSON via `jq` |
-| **Haskell** | `Copilot.Client`, `Copilot.Session` | `SessionEvent` record |
-| **Clojure** | `copilot.client`, `copilot.session` | map with `:type`, `:data` |
-| **MATLAB** | `copilot.CopilotClient` | `copilot.CopilotSession` |
-| **Delphi** | `TCopilotClient`, `TCopilotSession` | `TSessionEvent` record |
-| **Ada** | `Copilot.Client`, `Copilot.Session` | `Session_Event` record |
-| **V** | `copilot.Client`, `copilot.Session` | `SessionEvent` struct |
-| **Crystal** | `CopilotSDK::Client` | `SessionEvent` class |
-| **OCaml** | `Copilot.Client`, `Copilot.Session` | `session_event` record |
-| **D** | `CopilotClient`, `CopilotSession` | `SessionEvent` struct |
-| **COBOL** | `COPILOT-CLIENT` | `SESSION-EVENT` record |
-| **Erlang** | `copilot_client`, `copilot_session` | `#session_event{}` record |
-| **Groovy** | `CopilotClient`, `CopilotSession` | `Types.SessionEvent` |
-| **Nim** | `CopilotClient`, `CopilotSession` | `SessionEvent` object |
-| **Tcl** | `copilot::client`, `copilot::session` | dict with `type`, `data` |
-| **Visual Basic** | `CopilotClient`, `CopilotSession` | `SessionEvent` class |
-| **Fortran** | `copilot_client`, `copilot_session` | `session_event` type |
-| **Objective-C** | `CPCopilotClient`, `CPCopilotSession` | `CPSessionEvent` |
-| **F#** | `CopilotClient`, `CopilotSession` | `SessionEvent` DU |
-| **Julia** | `CopilotClient`, `CopilotSession` | `SessionEvent` struct |
-| **Zig** | `CopilotClient`, `Session` | `SessionEvent` struct |
-| **Solidity** | Wraps Node.js SDK | `SessionEvent` (TS) |
+Every additional SDK implements the same 13 RPC methods (`session.create`, `session.resume`, `session.delete`, `session.list`, `session.getLastId`, `session.getMetadata`, `session.getForeground`, `session.setForeground`, `sessionFs.setProvider`, `models.list`, `ping`, `status.get`, `auth.getStatus`) and the 87 features checked by [`scripts/verify-sdk-coverage.mjs`](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/scripts/verify-sdk-coverage.mjs). Session options stay flat (for example Java's `new SessionConfig().model("gpt-5").streaming(true).mcpServers(...)`), and the SDK converts them into the grouped protocol 4 payload before `session.create` and `session.resume`.
 
-See each SDK's README in the repo for detailed API documentation and examples.
+| Language | Client entry point | Send and wait |
+|----------|--------------------|---------------|
+| **Ada** | `Copilot.Client.Create` | `Send_And_Wait` |
+| **C** | `copilot_client_create` | `copilot_session_send_and_wait` |
+| **C++** | `copilot::CopilotClient` | `sendAndWait` |
+| **Clojure** | `copilot.client/create-client` | `copilot.session/send-and-wait!` |
+| **COBOL** | `CALL "COPILOT-CLIENT-INIT"` | `CALL "COPILOT-SESSION"` with send options |
+| **Crystal** | `CopilotSDK::CopilotClient` | `send_and_wait` |
+| **D** | `copilot.CopilotClient` | `sendAndWait` |
+| **Dart** | `CopilotClient` (`copilot_sdk_supercharged`) | `sendAndWait` |
+| **Delphi** | `TCopilotClient` (unit `Copilot.Client`) | `SendAndWait` |
+| **Elixir** | `Copilot.Client.start_link` | `Copilot.Session.send_and_wait` |
+| **Erlang** | `copilot_client:start_link` | `copilot_session:send_and_wait` |
+| **F#** | `CopilotClient.create` | `SendAndWaitAsync` |
+| **Fortran** | `copilot_client_create` (`copilot_client_module`) | `session%send_and_wait` |
+| **Groovy** | `com.github.copilot.CopilotClient` | `sendAndWait` |
+| **Haskell** | `newCopilotClient` (`Copilot.Client`) | `sendAndWait` |
+| **Java** | `com.github.copilot.CopilotClient` | `sendAndWait` |
+| **Julia** | `CopilotClient` (`CopilotSDK`) | `send_and_wait` |
+| **Kotlin** | `com.github.copilot.CopilotClient` | `sendAndWait` |
+| **Lua** | `require("copilot.client").new` | `send_and_wait` |
+| **MATLAB** | `copilot.CopilotClient` | `sendAndWait` |
+| **Nim** | `newCopilotClient` (`copilot_sdk`) | `sendAndWait` |
+| **Objective-C** | `CPCopilotClient` | `sendAndWait:timeout:completion:` |
+| **OCaml** | `Copilot_sdk.Client.create` | `Session.send_and_wait` |
+| **Perl** | `GitHub::Copilot::Client` | `send_and_wait` |
+| **PHP** | `GitHub\Copilot\CopilotClient` | `sendAndWait` |
+| **R** | `CopilotClient$new()` (`copilot.sdk.supercharged`) | `send_and_wait` |
+| **Ruby** | `Copilot::CopilotClient` | `send_and_wait` |
+| **Rust** | `copilot_sdk::CopilotClient` | `send_and_wait` |
+| **Scala** | `com.github.copilot.CopilotClient` | `sendAndWait` |
+| **Shell / Bash** | `copilot_client_start` | `copilot_session_send_and_wait` |
+| **Solidity** | `CopilotSolidityClient` (wraps the Node.js SDK) | `auditContract` and other helpers |
+| **Swift** | `CopilotClient` (module `CopilotSDK`) | `sendAndWait` |
+| **Tcl** | `::copilot::client::new` | `::copilot::client::send_and_wait` |
+| **V** | `copilot.new_client` | `send_and_wait` |
+| **Visual Basic** | `GitHub.Copilot.SDK.CopilotClient` | `SendAndWaitAsync` |
+| **Zig** | `copilot.CopilotClient.init` | `sendAndWait` |
+
+Java and Rust are fork-owned SDKs with their own APIs (for example `SessionConfig` and `MessageOptions`). Use the repo's [Java README](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/java/README.md) and [Rust README](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/rust/README.md), not upstream Microsoft Java or Rust examples.
+
+See [Quick Start: All 40 Languages](Quick-Start-All-Languages) for a runnable example in each language.

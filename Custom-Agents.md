@@ -1,16 +1,16 @@
 # Custom Agents & Sub-Agent Orchestration
 
-Define specialized agents with scoped tools and prompts, then let Copilot orchestrate them as sub-agents within a single session.
+Define specialized agents with scoped tools and prompts, then let Copilot orchestrate them as sub-agents within a single session. For dispatching multiple sub-agents in parallel, see [Fleet Mode](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/features/fleet-mode.md).
 
 ## Overview
 
-Custom agents are lightweight agent definitions you attach to a session. Each agent has its own system prompt, tool restrictions, and optional MCP servers. When a user's request matches an agent's expertise, the Copilot runtime automatically delegates to that agent as a **sub-agent** — running it in an isolated context while streaming lifecycle events back to the parent session.
+Custom agents are lightweight agent definitions you attach to a session. Each agent has its own system prompt, tool restrictions, and optional MCP servers. When a user's request matches an agent's expertise, the Copilot runtime automatically delegates to that agent as a **sub-agent**, running it in an isolated context while streaming lifecycle events back to the parent session.
 
 ```mermaid
 flowchart TD
     U[User prompt] --> P[Parent agent]
-    P -->|delegates| S1[ researcher sub-agent]
-    P -->|delegates| S2[ editor sub-agent]
+    P -->|delegates| S1[researcher sub-agent]
+    P -->|delegates| S2[editor sub-agent]
     S1 -->|subagent.completed| P
     S2 -->|subagent.completed| P
     P --> R[Final response]
@@ -23,38 +23,64 @@ flowchart TD
 | **Inference** | The runtime's ability to auto-select an agent based on the user's intent |
 | **Parent session** | The session that spawned the sub-agent; receives all lifecycle events |
 
-## Defining Custom Agents
+## Defining custom agents
 
-Pass `customAgents` when creating a session. Each agent needs at minimum a `name` and `prompt`.
+To discover Markdown definitions from versioned packages or vendored folders, use `agents.directories` or [repository customization locations](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged/blob/main/docs/features/customization-locations.md).
+
+Pass `agents.definitions` when creating a session. Each agent needs at minimum a `name` and `prompt`.
+
+Use the built-in subagent allowlist on both create and resume to restrict only
+built-in subagents. An empty list disables all built-in subagents; a nonempty
+list allows only the named built-ins, subject to runtime availability and
+exclusions. Unknown built-in names are rejected. Custom agents remain available,
+including custom agents with the same name as a built-in.
+
+| SDK                  | Create and resume option                                                       |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Node.js / TypeScript | `agents.includedBuiltinAgents`                                                 |
+| Python               | `agents["included_builtin_agents"]`                                            |
+| Go                   | `Agents.IncludedBuiltinAgents` (use a non-nil `[]string{}` to disable all)     |
+| .NET                 | `Agents.IncludedBuiltInAgents`                                                 |
+| Java                 | Not available; `SessionConfig.excludedBuiltinAgents(...)` excludes built-ins instead |
+| Rust                 | Not available; `SessionConfig.excluded_builtin_agents` excludes built-ins instead |
+
+Omitting the allowlist uses existing defaults when creating a session or
+resuming after a runtime restart (cold resume). On a resident session (warm
+resume), omission preserves the current allowlist. The allowlist is not
+persisted: supply it again on resume to retain the restriction after a restart.
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
-import { CopilotClient } from "@github/copilot-sdk";
+import { CopilotClient } from "copilot-sdk-supercharged";
 
-const client = new CopilotClient();
+const client = new CopilotClient({ mode: "coding-agent" });
 await client.start();
 
 const session = await client.createSession({
-    model: "gpt-4.1",
-    customAgents: [
-        {
-            name: "researcher",
-            displayName: "Research Agent",
-            description: "Explores codebases and answers questions using read-only tools",
-            tools: ["grep", "glob", "view"],
-            prompt: "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
-        },
-        {
-            name: "editor",
-            displayName: "Editor Agent",
-            description: "Makes targeted code changes",
-            tools: ["view", "edit", "bash"],
-            prompt: "You are a code editor. Make minimal, surgical changes to files as requested.",
-        },
-    ],
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    model: "auto",
+    agents: {
+        definitions: [
+            {
+                name: "researcher",
+                displayName: "Research Agent",
+                description: "Explores codebases and answers questions using read-only tools",
+                tools: ["grep", "glob", "view"],
+                prompt: "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
+            },
+            {
+                name: "editor",
+                displayName: "Editor Agent",
+                description: "Makes targeted code changes",
+                tools: ["view", "edit", "bash"],
+                prompt: "You are a code editor. Make minimal, surgical changes to files as requested.",
+            },
+        ],
+    },
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
@@ -65,30 +91,32 @@ const session = await client.createSession({
 
 ```python
 from copilot import CopilotClient
-from copilot.session import PermissionRequestResult
+from copilot.session import PermissionDecisionApproveOnce
 
-client = CopilotClient()
+client = CopilotClient(mode="coding-agent")
 await client.start()
 
 session = await client.create_session(
-    on_permission_request=lambda req, inv: PermissionRequestResult(kind="approved"),
-    model="gpt-4.1",
-    custom_agents=[
-        {
-            "name": "researcher",
-            "display_name": "Research Agent",
-            "description": "Explores codebases and answers questions using read-only tools",
-            "tools": ["grep", "glob", "view"],
-            "prompt": "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
-        },
-        {
-            "name": "editor",
-            "display_name": "Editor Agent",
-            "description": "Makes targeted code changes",
-            "tools": ["view", "edit", "bash"],
-            "prompt": "You are a code editor. Make minimal, surgical changes to files as requested.",
-        },
-    ],
+    model="auto",
+    permissions={"on_request": lambda req, inv: PermissionDecisionApproveOnce()},
+    agents={
+        "definitions": [
+            {
+                "name": "researcher",
+                "display_name": "Research Agent",
+                "description": "Explores codebases and answers questions using read-only tools",
+                "tools": ["grep", "glob", "view"],
+                "prompt": "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
+            },
+            {
+                "name": "editor",
+                "display_name": "Editor Agent",
+                "description": "Makes targeted code changes",
+                "tools": ["view", "edit", "bash"],
+                "prompt": "You are a code editor. Make minimal, surgical changes to files as requested.",
+            },
+        ]
+    },
 )
 ```
 
@@ -97,23 +125,15 @@ session = await client.create_session(
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```go
-package main
+ctx := context.Background()
+client := copilot.NewClient(&copilot.ClientOptions{Mode: copilot.ModeCodingAgent})
+client.Start(ctx)
 
-import (
-	"context"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
-func main() {
-	ctx := context.Background()
-	client := copilot.NewClient(nil)
-	client.Start(ctx)
-
-	session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-		Model: "gpt-4.1",
-		CustomAgents: []copilot.CustomAgentConfig{
+session, _ := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	Model: "auto",
+	Agents: copilot.SessionAgentOptions{
+		Definitions: []copilot.CustomAgentConfig{
 			{
 				Name:        "researcher",
 				DisplayName: "Research Agent",
@@ -129,42 +149,14 @@ func main() {
 				Prompt:      "You are a code editor. Make minimal, surgical changes to files as requested.",
 			},
 		},
-		OnPermissionRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (copilot.PermissionRequestResult, error) {
-			return copilot.PermissionRequestResult{Kind: copilot.PermissionRequestResultKindApproved}, nil
+	},
+	Permissions: copilot.SessionPermissionOptions{
+		OnRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (rpc.PermissionDecision, error) {
+			return &rpc.PermissionDecisionApproveOnce{}, nil
 		},
-	})
-	_ = session
-}
-```
-<!-- /docs-validate: hidden -->
-
-```go
-ctx := context.Background()
-client := copilot.NewClient(nil)
-client.Start(ctx)
-
-session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-    Model: "gpt-4.1",
-    CustomAgents: []copilot.CustomAgentConfig{
-        {
-            Name:        "researcher",
-            DisplayName: "Research Agent",
-            Description: "Explores codebases and answers questions using read-only tools",
-            Tools:       []string{"grep", "glob", "view"},
-            Prompt:      "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
-        },
-        {
-            Name:        "editor",
-            DisplayName: "Editor Agent",
-            Description: "Makes targeted code changes",
-            Tools:       []string{"view", "edit", "bash"},
-            Prompt:      "You are a code editor. Make minimal, surgical changes to files as requested.",
-        },
-    },
-    OnPermissionRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (copilot.PermissionRequestResult, error) {
-        return copilot.PermissionRequestResult{Kind: copilot.PermissionRequestResultKindApproved}, nil
-    },
+	},
 })
+
 ```
 
 </details>
@@ -173,33 +165,50 @@ session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
 <summary><strong>.NET</strong></summary>
 
 ```csharp
-using GitHub.Copilot.SDK;
+#pragma warning disable MCPSDK001 // PermissionDecision is experimental.
+using Microsoft.Copilot;
+using Microsoft.Copilot.Rpc;
 
-await using var client = new CopilotClient();
-await using var session = await client.CreateSessionAsync(new SessionConfig
+await using var client = new CopilotClient(new CopilotClientOptions { Mode = CopilotClientMode.CodingAgent });
+await using var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
-    Model = "gpt-4.1",
-    CustomAgents = new List<CustomAgentConfig>
+    Model = "auto",
+    Agents = new SessionAgentOptions
     {
-        new()
+        Definitions = new List<CustomAgentConfig>
         {
-            Name = "researcher",
-            DisplayName = "Research Agent",
-            Description = "Explores codebases and answers questions using read-only tools",
-            Tools = new List<string> { "grep", "glob", "view" },
-            Prompt = "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
-        },
-        new()
-        {
-            Name = "editor",
-            DisplayName = "Editor Agent",
-            Description = "Makes targeted code changes",
-            Tools = new List<string> { "view", "edit", "bash" },
-            Prompt = "You are a code editor. Make minimal, surgical changes to files as requested.",
-        },
+            new()
+            {
+                Name = "researcher",
+                DisplayName = "Research Agent",
+                Description = "Explores codebases and answers questions using read-only tools",
+                Tools = new List<string>
+                {
+                    "grep",
+                    "glob",
+                    "view"
+                },
+                Prompt = "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
+            },
+            new()
+            {
+                Name = "editor",
+                DisplayName = "Editor Agent",
+                Description = "Makes targeted code changes",
+                Tools = new List<string>
+                {
+                    "view",
+                    "edit",
+                    "bash"
+                },
+                Prompt = "You are a code editor. Make minimal, surgical changes to files as requested.",
+            },
+        }
     },
-    OnPermissionRequest = (req, inv) =>
-        Task.FromResult(new PermissionRequestResult { Kind = PermissionRequestResultKind.Approved }),
+    Permissions = new SessionPermissionOptions
+    {
+        OnRequest = (req, inv) => Task.FromResult(PermissionDecision.ApproveOnce())
+    }
 });
 ```
 
@@ -209,276 +218,120 @@ await using var session = await client.CreateSessionAsync(new SessionConfig
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.CopilotClient;
-import com.github.copilot.sdk.events.*;
-import com.github.copilot.sdk.json.*;
+import com.github.copilot.*;
+import com.github.copilot.Types.*;
 import java.util.List;
 
-try (var client = new CopilotClient()) {
-    client.start().get();
+CustomAgentConfig researcher = new CustomAgentConfig();
+researcher.name = "researcher";
+researcher.displayName = "Research Agent";
+researcher.description = "Explores codebases and answers questions using read-only tools";
+researcher.tools = List.of("grep", "glob", "view");
+researcher.prompt = "You are a research assistant. Analyze code and answer questions. Do not modify any files.";
 
-    var session = client.createSession(
-        new SessionConfig()
-            .setModel("gpt-4.1")
-            .setCustomAgents(List.of(
-                new CustomAgentConfig()
-                    .setName("researcher")
-                    .setDisplayName("Research Agent")
-                    .setDescription("Explores codebases and answers questions using read-only tools")
-                    .setTools(List.of("grep", "glob", "view"))
-                    .setPrompt("You are a research assistant. Analyze code and answer questions. Do not modify any files."),
-                new CustomAgentConfig()
-                    .setName("editor")
-                    .setDisplayName("Editor Agent")
-                    .setDescription("Makes targeted code changes")
-                    .setTools(List.of("view", "edit", "bash"))
-                    .setPrompt("You are a code editor. Make minimal, surgical changes to files as requested.")
-            ))
-            .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-    ).get();
-}
-```
+CustomAgentConfig editor = new CustomAgentConfig();
+editor.name = "editor";
+editor.displayName = "Editor Agent";
+editor.description = "Makes targeted code changes";
+editor.tools = List.of("view", "edit", "bash");
+editor.prompt = "You are a code editor. Make minimal, surgical changes to files as requested.";
 
-</details>
+CopilotClient client = new CopilotClient(new CopilotClientOptions().mode(ClientMode.CODING_AGENT));
+client.start();
 
-<details>
-<summary><strong>Rust</strong></summary>
-
-```rust
-let session = client.create_session(&SessionConfig {
-    model: "gpt-4.1".into(),
-    custom_agents: vec![
-        CustomAgentConfig {
-            name: "researcher".into(),
-            display_name: Some("Research Agent".into()),
-            description: Some("Explores codebases and answers questions using read-only tools".into()),
-            tools: Some(vec!["grep".into(), "glob".into(), "view".into()]),
-            prompt: "You are a research assistant. Analyze code and answer questions. Do not modify any files.".into(),
-            ..Default::default()
-        },
-        CustomAgentConfig {
-            name: "editor".into(),
-            display_name: Some("Editor Agent".into()),
-            description: Some("Makes targeted code changes".into()),
-            tools: Some(vec!["view".into(), "edit".into(), "bash".into()]),
-            prompt: "You are a code editor. Make minimal, surgical changes to files as requested.".into(),
-            ..Default::default()
-        },
-    ],
-    ..Default::default()
-}).await?;
-```
-
-</details>
-
-<details>
-<summary><strong>Ruby</strong></summary>
-
-```ruby
-session = client.create_session(
-  model: "gpt-4.1",
-  custom_agents: [
-    {
-      name: "researcher",
-      display_name: "Research Agent",
-      description: "Explores codebases and answers questions using read-only tools",
-      tools: %w[grep glob view],
-      prompt: "You are a research assistant. Analyze code and answer questions. Do not modify any files."
-    },
-    {
-      name: "editor",
-      display_name: "Editor Agent",
-      description: "Makes targeted code changes",
-      tools: %w[view edit bash],
-      prompt: "You are a code editor. Make minimal, surgical changes to files as requested."
-    }
-  ]
-)
-```
-
-</details>
-
-<details>
-<summary><strong>PHP</strong></summary>
-
-```php
-$session = $client->createSession([
-    'model' => 'gpt-4.1',
-    'customAgents' => [
-        [
-            'name' => 'researcher',
-            'displayName' => 'Research Agent',
-            'description' => 'Explores codebases and answers questions using read-only tools',
-            'tools' => ['grep', 'glob', 'view'],
-            'prompt' => 'You are a research assistant. Analyze code and answer questions. Do not modify any files.',
-        ],
-        [
-            'name' => 'editor',
-            'displayName' => 'Editor Agent',
-            'description' => 'Makes targeted code changes',
-            'tools' => ['view', 'edit', 'bash'],
-            'prompt' => 'You are a code editor. Make minimal, surgical changes to files as requested.',
-        ],
-    ],
-]);
-```
-
-</details>
-
-<details>
-<summary><strong>Swift</strong></summary>
-
-```swift
-let session = try await client.createSession(config: SessionConfig(
-    model: "gpt-4.1",
-    customAgents: [
-        CustomAgentConfig(
-            name: "researcher",
-            displayName: "Research Agent",
-            description: "Explores codebases and answers questions using read-only tools",
-            tools: ["grep", "glob", "view"],
-            prompt: "You are a research assistant. Analyze code and answer questions. Do not modify any files."
-        ),
-        CustomAgentConfig(
-            name: "editor",
-            displayName: "Editor Agent",
-            description: "Makes targeted code changes",
-            tools: ["view", "edit", "bash"],
-            prompt: "You are a code editor. Make minimal, surgical changes to files as requested."
-        ),
-    ]
-))
-```
-
-</details>
-
-<details>
-<summary><strong>Kotlin</strong></summary>
-
-```kotlin
-val session = client.createSession(SessionConfig(
-    model = "gpt-4.1",
-    customAgents = listOf(
-        CustomAgentConfig(
-            name = "researcher",
-            displayName = "Research Agent",
-            description = "Explores codebases and answers questions using read-only tools",
-            tools = listOf("grep", "glob", "view"),
-            prompt = "You are a research assistant. Analyze code and answer questions. Do not modify any files."
-        ),
-        CustomAgentConfig(
-            name = "editor",
-            displayName = "Editor Agent",
-            description = "Makes targeted code changes",
-            tools = listOf("view", "edit", "bash"),
-            prompt = "You are a code editor. Make minimal, surgical changes to files as requested."
-        )
-    )
-))
-```
-
-</details>
-
-<details>
-<summary><strong>C++</strong></summary>
-
-```cpp
-auto session = client.createSession({
-    .model = "gpt-4.1",
-    .customAgents = {
-        {
-            .name = "researcher",
-            .displayName = "Research Agent",
-            .description = "Explores codebases and answers questions using read-only tools",
-            .tools = {"grep", "glob", "view"},
-            .prompt = "You are a research assistant. Analyze code and answer questions. Do not modify any files.",
-        },
-        {
-            .name = "editor",
-            .displayName = "Editor Agent",
-            .description = "Makes targeted code changes",
-            .tools = {"view", "edit", "bash"},
-            .prompt = "You are a code editor. Make minimal, surgical changes to files as requested.",
-        },
-    },
-});
+CopilotSession session = client.createSession(new SessionConfig()
+        .model("auto")
+        .customAgents(List.of(researcher, editor))
+        .onPermissionRequest((request, id) -> new PermissionRequestResult("approve-once")));
 ```
 
 </details>
 
 > **40 languages supported.** See the [full SDK list](https://github.com/jeremiahjordanisaacson/copilot-sdk-supercharged#available-sdks) with cookbooks for Objective-C, F#, Groovy, Julia, COBOL, OCaml, Zig, Nim, D, Erlang, Crystal, Tcl, Solidity, V, and 18 more.
 
-## Configuration Reference
+## Configuration reference
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `name` | `string` |  | Unique identifier for the agent |
+| `name` | `string` | Yes | Unique identifier for the agent |
 | `displayName` | `string` | | Human-readable name shown in events |
-| `description` | `string` | | What the agent does — helps the runtime select it |
+| `description` | `string` | | What the agent does; helps the runtime select it |
 | `tools` | `string[]` or `null` | | Tool names the agent can use. `null` or omitted = all tools |
-| `prompt` | `string` |  | System prompt for the agent |
+| `prompt` | `string` | Yes | System prompt for the agent |
 | `mcpServers` | `object` | | MCP server configurations specific to this agent |
 | `infer` | `boolean` | | Whether the runtime can auto-select this agent (default: `true`) |
 | `skills` | `string[]` | | Skill names to preload into the agent's context at startup |
+| `model` | `string` | | Model identifier to use while this agent runs |
+| `reasoningEffort` | `string` | | Reasoning effort to use while this agent runs. When omitted, the SDK sends no per-agent override and the runtime resolves the effort (see note below) |
 
-> **Tip:** A good `description` helps the runtime match user intent to the right agent. Be specific about the agent's expertise and capabilities.
+> [!TIP]
+> A good `description` helps the runtime match user intent to the right agent. Be specific about the agent's expertise and capabilities.
 
-In addition to per-agent configuration above, you can set `agent` on the **session config** itself to pre-select which custom agent is active when the session starts. See [Selecting an Agent at Session Creation](#selecting-an-agent-at-session-creation) below.
+Set `model` and `reasoningEffort` to override the parent session's model settings while a custom agent runs. When `reasoningEffort` is omitted, the SDK sends no per-agent override and the runtime resolves the effort from its own precedence: a per-call client option, the resolved model's default, or the agent definition all take priority; otherwise the runtime inherits the parent session's effort only when the subagent runs the same model as the parent. When the subagent resolves to a different model, it falls back to that model's default instead of inheriting the parent's effort. Python uses `reasoning_effort`, .NET uses `ReasoningEffort`, and Go uses `ReasoningEffort`. This repository's Java and Rust `CustomAgentConfig` types have no per-agent `model` or `reasoningEffort` field.
+
+In addition to per-agent configuration above, you can set `agents.selected` on the **session config** itself to pre-select which custom agent is active when the session starts. See [Selecting an Agent at Session Creation](#selecting-an-agent-at-session-creation) below.
 
 | Session Config Property | Type | Description |
 |-------------------------|------|-------------|
-| `agent` | `string` | Name of the custom agent to pre-select at session creation. Must match a `name` in `customAgents`. |
+| `agents.selected` | `string` | Name of the custom agent to pre-select at session creation. Must match a `name` in `agents.definitions`. |
 
-## Per-Agent Skills
+## Per-agent skills
 
-You can preload skills into an agent's context using the `skills` property. When specified, the **full content** of each listed skill is eagerly injected into the agent's context at startup — the agent doesn't need to invoke a skill tool; the instructions are already present. Skills are **opt-in**: agents receive no skills by default, and sub-agents do not inherit skills from the parent. Skill names are resolved from the session-level `skillDirectories`.
+You can preload skills into an agent's context using the `skills` property. When specified, the **full content** of each listed skill is eagerly injected into the agent's context at startup, so the agent doesn't need to invoke a skill tool; the instructions are already present. Skills are **opt-in**: agents receive no skills by default, and sub-agents do not inherit skills from the parent. Skill names are resolved from the session-level `skills.directories`.
 
 ```typescript
 const session = await client.createSession({
-    skillDirectories: ["./skills"],
-    customAgents: [
-        {
-            name: "security-auditor",
-            description: "Security-focused code reviewer",
-            prompt: "Focus on OWASP Top 10 vulnerabilities",
-            skills: ["security-scan", "dependency-check"],
-        },
-        {
-            name: "docs-writer",
-            description: "Technical documentation writer",
-            prompt: "Write clear, concise documentation",
-            skills: ["markdown-lint"],
-        },
-    ],
-    onPermissionRequest: async () => ({ kind: "approved" }),
+    skills: {
+        directories: ["./skills"],
+    },
+    agents: {
+        definitions: [
+            {
+                name: "security-auditor",
+                description: "Security-focused code reviewer",
+                prompt: "Focus on OWASP Top 10 vulnerabilities",
+                skills: ["security-scan", "dependency-check"],
+            },
+            {
+                name: "docs-writer",
+                description: "Technical documentation writer",
+                prompt: "Write clear, concise documentation",
+                skills: ["markdown-lint"],
+            },
+        ],
+    },
+    permissions: {
+        onRequest: async () => ({ kind: "approve-once" }),
+    },
 });
 ```
 
 In this example, `security-auditor` starts with `security-scan` and `dependency-check` already injected into its context, while `docs-writer` starts with `markdown-lint`. An agent without a `skills` field receives no skill content.
 
-## Selecting an Agent at Session Creation
+## Selecting an agent at session creation
 
-You can pass `agent` in the session config to pre-select which custom agent should be active when the session starts. The value must match the `name` of one of the agents defined in `customAgents`.
+You can pass `agents.selected` in the session config to pre-select which custom agent should be active when the session starts. The value must match the `name` of one of the agents defined in `agents.definitions`.
 
 This is equivalent to calling `session.rpc.agent.select()` after creation, but avoids the extra API call and ensures the agent is active from the very first prompt.
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
-<!-- docs-validate: skip -->
 ```typescript
 const session = await client.createSession({
-    customAgents: [
-        {
-            name: "researcher",
-            prompt: "You are a research assistant. Analyze code and answer questions.",
-        },
-        {
-            name: "editor",
-            prompt: "You are a code editor. Make minimal, surgical changes.",
-        },
-    ],
-    agent: "researcher", // Pre-select the researcher agent
+    agents: {
+        definitions: [
+            {
+                name: "researcher",
+                prompt: "You are a research assistant. Analyze code and answer questions.",
+            },
+            {
+                name: "editor",
+                prompt: "You are a code editor. Make minimal, surgical changes.",
+            },
+        ],
+        selected: "researcher",
+    },
 });
 ```
 
@@ -487,21 +340,22 @@ const session = await client.createSession({
 <details>
 <summary><strong>Python</strong></summary>
 
-<!-- docs-validate: skip -->
 ```python
 session = await client.create_session(
-    on_permission_request=PermissionHandler.approve_all,
-    custom_agents=[
-        {
-            "name": "researcher",
-            "prompt": "You are a research assistant. Analyze code and answer questions.",
-        },
-        {
-            "name": "editor",
-            "prompt": "You are a code editor. Make minimal, surgical changes.",
-        },
-    ],
-    agent="researcher",  # Pre-select the researcher agent
+    permissions={"on_request": PermissionHandler.approve_all},
+    agents={
+        "definitions": [
+            {
+                "name": "researcher",
+                "prompt": "You are a research assistant. Analyze code and answer questions.",
+            },
+            {
+                "name": "editor",
+                "prompt": "You are a code editor. Make minimal, surgical changes.",
+            },
+        ],
+        "selected": "researcher",
+    },
 )
 ```
 
@@ -510,21 +364,24 @@ session = await client.create_session(
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: skip -->
 ```go
-session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-    CustomAgents: []copilot.CustomAgentConfig{
-        {
-            Name:   "researcher",
-            Prompt: "You are a research assistant. Analyze code and answer questions.",
-        },
-        {
-            Name:   "editor",
-            Prompt: "You are a code editor. Make minimal, surgical changes.",
-        },
-    },
-    Agent: "researcher", // Pre-select the researcher agent
+session, _ := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	Agents: copilot.SessionAgentOptions{
+		Definitions: []copilot.CustomAgentConfig{
+			{
+				Name:   "researcher",
+				Prompt: "You are a research assistant. Analyze code and answer questions.",
+			},
+			{
+				Name:   "editor",
+				Prompt: "You are a code editor. Make minimal, surgical changes.",
+			},
+		},
+		Selected: "researcher",
+	},
+	// Pre-select the researcher agent
 })
+
 ```
 
 </details>
@@ -532,16 +389,26 @@ session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: skip -->
 ```csharp
-var session = await client.CreateSessionAsync(new SessionConfig
+var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
-    CustomAgents = new List<CustomAgentConfig>
+    Agents = new SessionAgentOptions
     {
-        new() { Name = "researcher", Prompt = "You are a research assistant. Analyze code and answer questions." },
-        new() { Name = "editor", Prompt = "You are a code editor. Make minimal, surgical changes." },
-    },
-    Agent = "researcher", // Pre-select the researcher agent
+        Definitions = new List<CustomAgentConfig>
+        {
+            new()
+            {
+                Name = "researcher",
+                Prompt = "You are a research assistant. Analyze code and answer questions."
+            },
+            new()
+            {
+                Name = "editor",
+                Prompt = "You are a code editor. Make minimal, surgical changes."
+            },
+        },
+        Selected = "researcher"
+    }
 });
 ```
 
@@ -550,138 +417,23 @@ var session = await client.CreateSessionAsync(new SessionConfig
 <details>
 <summary><strong>Java</strong></summary>
 
-<!-- docs-validate: skip -->
-```java
-import com.github.copilot.sdk.json.*;
-import java.util.List;
-
-var session = client.createSession(
-    new SessionConfig()
-        .setCustomAgents(List.of(
-            new CustomAgentConfig()
-                .setName("researcher")
-                .setPrompt("You are a research assistant. Analyze code and answer questions."),
-            new CustomAgentConfig()
-                .setName("editor")
-                .setPrompt("You are a code editor. Make minimal, surgical changes.")
-        ))
-        .setAgent("researcher") // Pre-select the researcher agent
-        .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-).get();
-```
+This repository's Java SDK has no option to pre-select an agent. Define the agents with `SessionConfig.customAgents(...)` and let the runtime select them.
 
 </details>
 
-<details>
-<summary><strong>Rust</strong></summary>
-
-<!-- docs-validate: skip -->
-```rust
-let session = client.create_session(&SessionConfig {
-    custom_agents: vec![
-        CustomAgentConfig { name: "researcher".into(), prompt: "You are a research assistant. Analyze code and answer questions.".into(), ..Default::default() },
-        CustomAgentConfig { name: "editor".into(), prompt: "You are a code editor. Make minimal, surgical changes.".into(), ..Default::default() },
-    ],
-    agent: Some("researcher".into()), // Pre-select the researcher agent
-    ..Default::default()
-}).await?;
-```
-
-</details>
-
-<details>
-<summary><strong>Ruby</strong></summary>
-
-<!-- docs-validate: skip -->
-```ruby
-session = client.create_session(
-  custom_agents: [
-    { name: "researcher", prompt: "You are a research assistant. Analyze code and answer questions." },
-    { name: "editor", prompt: "You are a code editor. Make minimal, surgical changes." },
-  ],
-  agent: "researcher" # Pre-select the researcher agent
-)
-```
-
-</details>
-
-<details>
-<summary><strong>PHP</strong></summary>
-
-<!-- docs-validate: skip -->
-```php
-$session = $client->createSession([
-    'customAgents' => [
-        ['name' => 'researcher', 'prompt' => 'You are a research assistant. Analyze code and answer questions.'],
-        ['name' => 'editor', 'prompt' => 'You are a code editor. Make minimal, surgical changes.'],
-    ],
-    'agent' => 'researcher', // Pre-select the researcher agent
-]);
-```
-
-</details>
-
-<details>
-<summary><strong>Swift</strong></summary>
-
-<!-- docs-validate: skip -->
-```swift
-let session = try await client.createSession(config: SessionConfig(
-    customAgents: [
-        CustomAgentConfig(name: "researcher", prompt: "You are a research assistant. Analyze code and answer questions."),
-        CustomAgentConfig(name: "editor", prompt: "You are a code editor. Make minimal, surgical changes."),
-    ],
-    agent: "researcher" // Pre-select the researcher agent
-))
-```
-
-</details>
-
-<details>
-<summary><strong>Kotlin</strong></summary>
-
-<!-- docs-validate: skip -->
-```kotlin
-val session = client.createSession(SessionConfig(
-    customAgents = listOf(
-        CustomAgentConfig(name = "researcher", prompt = "You are a research assistant. Analyze code and answer questions."),
-        CustomAgentConfig(name = "editor", prompt = "You are a code editor. Make minimal, surgical changes."),
-    ),
-    agent = "researcher" // Pre-select the researcher agent
-))
-```
-
-</details>
-
-<details>
-<summary><strong>C++</strong></summary>
-
-<!-- docs-validate: skip -->
-```cpp
-auto session = client.createSession({
-    .customAgents = {
-        {.name = "researcher", .prompt = "You are a research assistant. Analyze code and answer questions."},
-        {.name = "editor", .prompt = "You are a code editor. Make minimal, surgical changes."},
-    },
-    .agent = "researcher", // Pre-select the researcher agent
-});
-```
-
-</details>
-
-## How Sub-Agent Delegation Works
+## How sub-agent delegation works
 
 When you send a prompt to a session with custom agents, the runtime evaluates whether to delegate to a sub-agent:
 
-1. **Intent matching** — The runtime analyzes the user's prompt against each agent's `name` and `description`
-2. **Agent selection** — If a match is found and `infer` is not `false`, the runtime selects the agent
-3. **Isolated execution** — The sub-agent runs with its own prompt and restricted tool set
-4. **Event streaming** — Lifecycle events (`subagent.started`, `subagent.completed`, etc.) stream back to the parent session
-5. **Result integration** — The sub-agent's output is incorporated into the parent agent's response
+1. **Intent matching**: The runtime analyzes the user's prompt against each agent's `name` and `description`
+1. **Agent selection**: If a match is found and `infer` is not `false`, the runtime selects the agent
+1. **Isolated execution**: The sub-agent runs with its own prompt and restricted tool set
+1. **Event streaming**: Lifecycle events (`subagent.started`, `subagent.completed`, etc.) stream back to the parent session
+1. **Result integration**: The sub-agent's output is incorporated into the parent agent's response
 
-### Controlling Inference
+### Controlling inference
 
-By default, all custom agents are available for automatic selection (`infer: true`). Set `infer: false` to prevent the runtime from auto-selecting an agent — useful for agents you only want invoked through explicit user requests:
+By default, all custom agents are available for automatic selection (`infer: true`). Set `infer: false` to prevent the runtime from auto-selecting an agent. This is useful for agents you only want invoked through explicit user requests:
 
 ```typescript
 {
@@ -693,21 +445,23 @@ By default, all custom agents are available for automatic selection (`infer: tru
 }
 ```
 
-## Listening to Sub-Agent Events
+## Listening to sub-agent events
 
 When a sub-agent runs, the parent session emits lifecycle events. Subscribe to these events to build UIs that visualize agent activity.
 
-### Event Types
+Sub-agent-originated session events share the parent session stream and include envelope-level `agentId`. Root/main agent events and session-level events omit `agentId`, so renderers can keep the parent response separate from sub-agent traces by checking the event envelope.
+
+### Event types
 
 | Event | Emitted when | Data |
 |-------|-------------|------|
 | `subagent.selected` | Runtime selects an agent for the task | `agentName`, `agentDisplayName`, `tools` |
-| `subagent.started` | Sub-agent begins execution | `toolCallId`, `agentName`, `agentDisplayName`, `agentDescription` |
-| `subagent.completed` | Sub-agent finishes successfully | `toolCallId`, `agentName`, `agentDisplayName` |
-| `subagent.failed` | Sub-agent encounters an error | `toolCallId`, `agentName`, `agentDisplayName`, `error` |
-| `subagent.deselected` | Runtime switches away from the sub-agent | — |
+| `subagent.started` | Sub-agent begins execution | `toolCallId`, `agentName`, `agentDisplayName`, `agentDescription`, `model?` |
+| `subagent.completed` | Sub-agent finishes successfully | `toolCallId`, `agentName`, `agentDisplayName`, `model?`, `durationMs?`, `totalTokens?`, `totalToolCalls?` |
+| `subagent.failed` | Sub-agent encounters an error | `toolCallId`, `agentName`, `agentDisplayName`, `error`, `model?`, `durationMs?`, `totalTokens?`, `totalToolCalls?` |
+| `subagent.deselected` | Runtime switches away from the sub-agent | None |
 
-### Subscribing to Events
+### Subscribing to events
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
@@ -716,27 +470,31 @@ When a sub-agent runs, the parent session emits lifecycle events. Subscribe to t
 session.on((event) => {
     switch (event.type) {
         case "subagent.started":
-            console.log(` Sub-agent started: ${event.data.agentDisplayName}`);
+            console.log(`Sub-agent started: ${event.data.agentDisplayName}`);
             console.log(`  Description: ${event.data.agentDescription}`);
             console.log(`  Tool call ID: ${event.data.toolCallId}`);
             break;
 
         case "subagent.completed":
-            console.log(` Sub-agent completed: ${event.data.agentDisplayName}`);
+            console.log(`Sub-agent completed: ${event.data.agentDisplayName}`);
+            if (event.data.durationMs !== undefined) console.log(`  Duration: ${event.data.durationMs}ms`);
+            if (event.data.totalTokens !== undefined) console.log(`  Tokens: ${event.data.totalTokens}`);
+            if (event.data.totalToolCalls !== undefined) console.log(`  Tool calls: ${event.data.totalToolCalls}`);
             break;
 
         case "subagent.failed":
-            console.log(` Sub-agent failed: ${event.data.agentDisplayName}`);
+            console.log(`Sub-agent failed: ${event.data.agentDisplayName}`);
             console.log(`  Error: ${event.data.error}`);
+            if (event.data.durationMs !== undefined) console.log(`  Duration: ${event.data.durationMs}ms`);
             break;
 
         case "subagent.selected":
-            console.log(` Agent selected: ${event.data.agentDisplayName}`);
+            console.log(`Agent selected: ${event.data.agentDisplayName}`);
             console.log(`  Tools: ${event.data.tools?.join(", ") ?? "all"}`);
             break;
 
         case "subagent.deselected":
-            console.log("↩ Agent deselected, returning to parent");
+            console.log("Agent deselected, returning to parent");
             break;
     }
 });
@@ -752,22 +510,33 @@ const response = await session.sendAndWait({
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
+from copilot.session import PermissionHandler
+from copilot.session_events import SessionEventType
+
+client = CopilotClient(mode="coding-agent")
+session = await client.create_session(
+    permissions={"on_request": PermissionHandler.approve_all}
+)
+
 def handle_event(event):
-    if event.type == "subagent.started":
-        print(f" Sub-agent started: {event.data.agent_display_name}")
+    if event.type == SessionEventType.SUBAGENT_STARTED:
+        print(f"Sub-agent started: {event.data.agent_display_name}")
         print(f"  Description: {event.data.agent_description}")
-    elif event.type == "subagent.completed":
-        print(f" Sub-agent completed: {event.data.agent_display_name}")
-    elif event.type == "subagent.failed":
-        print(f" Sub-agent failed: {event.data.agent_display_name}")
+    elif event.type == SessionEventType.SUBAGENT_COMPLETED:
+        print(f"Sub-agent completed: {event.data.agent_display_name}")
+    elif event.type == SessionEventType.SUBAGENT_FAILED:
+        print(f"Sub-agent failed: {event.data.agent_display_name}")
         print(f"  Error: {event.data.error}")
-    elif event.type == "subagent.selected":
+    elif event.type == SessionEventType.SUBAGENT_SELECTED:
         tools = event.data.tools or "all"
-        print(f" Agent selected: {event.data.agent_display_name} (tools: {tools})")
+        print(f"Agent selected: {event.data.agent_display_name} (tools: {tools})")
 
 unsubscribe = session.on(handle_event)
 
-response = await session.send_and_wait("Research how authentication works in this codebase")
+response = await session.send_and_wait(
+    "Research how authentication works in this codebase"
+)
 ```
 
 </details>
@@ -775,64 +544,19 @@ response = await session.send_and_wait("Research how authentication works in thi
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
-```go
-package main
-
-import (
-	"context"
-	"fmt"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
-func main() {
-	ctx := context.Background()
-	client := copilot.NewClient(nil)
-	client.Start(ctx)
-
-	session, _ := client.CreateSession(ctx, &copilot.SessionConfig{
-		Model: "gpt-4.1",
-		OnPermissionRequest: func(req copilot.PermissionRequest, inv copilot.PermissionInvocation) (copilot.PermissionRequestResult, error) {
-			return copilot.PermissionRequestResult{Kind: copilot.PermissionRequestResultKindApproved}, nil
-		},
-	})
-
-	session.On(func(event copilot.SessionEvent) {
-		switch d := event.Data.(type) {
-		case *copilot.SubagentStartedData:
-			fmt.Printf(" Sub-agent started: %s\n", d.AgentDisplayName)
-			fmt.Printf("  Description: %s\n", d.AgentDescription)
-			fmt.Printf("  Tool call ID: %s\n", d.ToolCallID)
-		case *copilot.SubagentCompletedData:
-			fmt.Printf(" Sub-agent completed: %s\n", d.AgentDisplayName)
-		case *copilot.SubagentFailedData:
-			fmt.Printf(" Sub-agent failed: %s — %v\n", d.AgentDisplayName, d.Error)
-		case *copilot.SubagentSelectedData:
-			fmt.Printf(" Agent selected: %s\n", d.AgentDisplayName)
-		}
-	})
-
-	_, err := session.SendAndWait(ctx, copilot.MessageOptions{
-		Prompt: "Research how authentication works in this codebase",
-	})
-	_ = err
-}
-```
-<!-- /docs-validate: hidden -->
-
 ```go
 session.On(func(event copilot.SessionEvent) {
     switch d := event.Data.(type) {
     case *copilot.SubagentStartedData:
-        fmt.Printf(" Sub-agent started: %s\n", d.AgentDisplayName)
+        fmt.Printf("Sub-agent started: %s\n", d.AgentDisplayName)
         fmt.Printf("  Description: %s\n", d.AgentDescription)
         fmt.Printf("  Tool call ID: %s\n", d.ToolCallID)
     case *copilot.SubagentCompletedData:
-        fmt.Printf(" Sub-agent completed: %s\n", d.AgentDisplayName)
+        fmt.Printf("Sub-agent completed: %s\n", d.AgentDisplayName)
     case *copilot.SubagentFailedData:
-        fmt.Printf(" Sub-agent failed: %s — %v\n", d.AgentDisplayName, d.Error)
+        fmt.Printf("Sub-agent failed: %s: %v\n", d.AgentDisplayName, d.Error)
     case *copilot.SubagentSelectedData:
-        fmt.Printf(" Agent selected: %s\n", d.AgentDisplayName)
+        fmt.Printf("Agent selected: %s\n", d.AgentDisplayName)
     }
 })
 
@@ -846,62 +570,24 @@ _, err := session.SendAndWait(ctx, copilot.MessageOptions{
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```csharp
-using GitHub.Copilot.SDK;
-
-public static class SubAgentEventsExample
-{
-    public static async Task Example(CopilotSession session)
-    {
-        using var subscription = session.On(evt =>
-        {
-            switch (evt)
-            {
-                case SubagentStartedEvent started:
-                    Console.WriteLine($" Sub-agent started: {started.Data.AgentDisplayName}");
-                    Console.WriteLine($"  Description: {started.Data.AgentDescription}");
-                    Console.WriteLine($"  Tool call ID: {started.Data.ToolCallId}");
-                    break;
-                case SubagentCompletedEvent completed:
-                    Console.WriteLine($" Sub-agent completed: {completed.Data.AgentDisplayName}");
-                    break;
-                case SubagentFailedEvent failed:
-                    Console.WriteLine($" Sub-agent failed: {failed.Data.AgentDisplayName} — {failed.Data.Error}");
-                    break;
-                case SubagentSelectedEvent selected:
-                    Console.WriteLine($" Agent selected: {selected.Data.AgentDisplayName}");
-                    break;
-            }
-        });
-
-        await session.SendAndWaitAsync(new MessageOptions
-        {
-            Prompt = "Research how authentication works in this codebase"
-        });
-    }
-}
-```
-<!-- /docs-validate: hidden -->
-
-```csharp
-using var subscription = session.On(evt =>
+using var subscription = session.On<SessionEvent>(evt =>
 {
     switch (evt)
     {
         case SubagentStartedEvent started:
-            Console.WriteLine($" Sub-agent started: {started.Data.AgentDisplayName}");
+            Console.WriteLine($"Sub-agent started: {started.Data.AgentDisplayName}");
             Console.WriteLine($"  Description: {started.Data.AgentDescription}");
             Console.WriteLine($"  Tool call ID: {started.Data.ToolCallId}");
             break;
         case SubagentCompletedEvent completed:
-            Console.WriteLine($" Sub-agent completed: {completed.Data.AgentDisplayName}");
+            Console.WriteLine($"Sub-agent completed: {completed.Data.AgentDisplayName}");
             break;
         case SubagentFailedEvent failed:
-            Console.WriteLine($" Sub-agent failed: {failed.Data.AgentDisplayName} — {failed.Data.Error}");
+            Console.WriteLine($"Sub-agent failed: {failed.Data.AgentDisplayName}: {failed.Data.Error}");
             break;
         case SubagentSelectedEvent selected:
-            Console.WriteLine($" Agent selected: {selected.Data.AgentDisplayName}");
+            Console.WriteLine($"Agent selected: {selected.Data.AgentDisplayName}");
             break;
     }
 });
@@ -918,194 +604,37 @@ await session.SendAndWaitAsync(new MessageOptions
 <summary><strong>Java</strong></summary>
 
 ```java
+import com.github.copilot.*;
+import com.github.copilot.Types.*;
+
 session.on(event -> {
-    if (event instanceof SubagentStartedEvent e) {
-        System.out.println(" Sub-agent started: " + e.getData().agentDisplayName());
-        System.out.println("  Description: " + e.getData().agentDescription());
-        System.out.println("  Tool call ID: " + e.getData().toolCallId());
-    } else if (event instanceof SubagentCompletedEvent e) {
-        System.out.println(" Sub-agent completed: " + e.getData().agentName());
-    } else if (event instanceof SubagentFailedEvent e) {
-        System.out.println(" Sub-agent failed: " + e.getData().agentName());
-        System.out.println("  Error: " + e.getData().error());
-    } else if (event instanceof SubagentSelectedEvent e) {
-        System.out.println(" Agent selected: " + e.getData().agentDisplayName());
-    } else if (event instanceof SubagentDeselectedEvent e) {
-        System.out.println("↩ Agent deselected, returning to parent");
+    switch (event.type) {
+        case "subagent.started" -> {
+            System.out.println("Sub-agent started: " + event.data.get("agentDisplayName"));
+            System.out.println("  Description: " + event.data.get("agentDescription"));
+            System.out.println("  Tool call ID: " + event.data.get("toolCallId"));
+        }
+        case "subagent.completed" ->
+            System.out.println("Sub-agent completed: " + event.data.get("agentDisplayName"));
+        case "subagent.failed" -> {
+            System.out.println("Sub-agent failed: " + event.data.get("agentDisplayName"));
+            System.out.println("  Error: " + event.data.get("error"));
+        }
+        case "subagent.selected" ->
+            System.out.println("Agent selected: " + event.data.get("agentDisplayName"));
+        case "subagent.deselected" ->
+            System.out.println("Agent deselected, returning to parent");
+        default -> { }
     }
 });
 
-var response = session.sendAndWait(
-    new MessageOptions().setPrompt("Research how authentication works in this codebase")
-).get();
+SessionEvent response = session.sendAndWait(
+        new MessageOptions("Research how authentication works in this codebase"));
 ```
 
 </details>
 
-<details>
-<summary><strong>Rust</strong></summary>
-
-```rust
-session.on(|event| {
-    match &event.data {
-        SessionEventData::SubagentStarted(d) => {
-            println!(" Sub-agent started: {}", d.agent_display_name);
-            println!("  Description: {}", d.agent_description);
-            println!("  Tool call ID: {}", d.tool_call_id);
-        }
-        SessionEventData::SubagentCompleted(d) => {
-            println!(" Sub-agent completed: {}", d.agent_display_name);
-        }
-        SessionEventData::SubagentFailed(d) => {
-            println!(" Sub-agent failed: {} - {}", d.agent_display_name, d.error);
-        }
-        SessionEventData::SubagentSelected(d) => {
-            println!(" Agent selected: {}", d.agent_display_name);
-        }
-        _ => {}
-    }
-});
-
-let response = session.send_and_wait(&MessageOptions {
-    prompt: "Research how authentication works in this codebase".into(),
-    ..Default::default()
-}).await?;
-```
-
-</details>
-
-<details>
-<summary><strong>Ruby</strong></summary>
-
-```ruby
-session.on do |event|
-  case event.type
-  when "subagent.started"
-    puts " Sub-agent started: #{event.data[:agentDisplayName]}"
-    puts "  Description: #{event.data[:agentDescription]}"
-  when "subagent.completed"
-    puts " Sub-agent completed: #{event.data[:agentDisplayName]}"
-  when "subagent.failed"
-    puts " Sub-agent failed: #{event.data[:agentDisplayName]}"
-    puts "  Error: #{event.data[:error]}"
-  when "subagent.selected"
-    puts " Agent selected: #{event.data[:agentDisplayName]}"
-  end
-end
-
-response = session.send_and_wait(prompt: "Research how authentication works in this codebase")
-```
-
-</details>
-
-<details>
-<summary><strong>PHP</strong></summary>
-
-```php
-$session->on(function ($event) {
-    switch ($event->type) {
-        case 'subagent.started':
-            echo " Sub-agent started: {$event->data->agentDisplayName}\n";
-            echo "  Description: {$event->data->agentDescription}\n";
-            break;
-        case 'subagent.completed':
-            echo " Sub-agent completed: {$event->data->agentDisplayName}\n";
-            break;
-        case 'subagent.failed':
-            echo " Sub-agent failed: {$event->data->agentDisplayName}\n";
-            echo "  Error: {$event->data->error}\n";
-            break;
-        case 'subagent.selected':
-            echo " Agent selected: {$event->data->agentDisplayName}\n";
-            break;
-    }
-});
-
-$response = $session->sendAndWait(['prompt' => 'Research how authentication works in this codebase']);
-```
-
-</details>
-
-<details>
-<summary><strong>Swift</strong></summary>
-
-```swift
-session.on { event in
-    switch event.type {
-    case "subagent.started":
-        print(" Sub-agent started: \(event.data.agentDisplayName ?? "")")
-        print("  Description: \(event.data.agentDescription ?? "")")
-    case "subagent.completed":
-        print(" Sub-agent completed: \(event.data.agentDisplayName ?? "")")
-    case "subagent.failed":
-        print(" Sub-agent failed: \(event.data.agentDisplayName ?? "")")
-        print("  Error: \(event.data.error ?? "")")
-    case "subagent.selected":
-        print(" Agent selected: \(event.data.agentDisplayName ?? "")")
-    default:
-        break
-    }
-}
-
-let response = try await session.sendAndWait(prompt: "Research how authentication works in this codebase")
-```
-
-</details>
-
-<details>
-<summary><strong>Kotlin</strong></summary>
-
-```kotlin
-session.on { event ->
-    when (event) {
-        is SubagentStartedEvent -> {
-            println(" Sub-agent started: ${event.data.agentDisplayName}")
-            println("  Description: ${event.data.agentDescription}")
-        }
-        is SubagentCompletedEvent ->
-            println(" Sub-agent completed: ${event.data.agentDisplayName}")
-        is SubagentFailedEvent -> {
-            println(" Sub-agent failed: ${event.data.agentDisplayName}")
-            println("  Error: ${event.data.error}")
-        }
-        is SubagentSelectedEvent ->
-            println(" Agent selected: ${event.data.agentDisplayName}")
-    }
-}
-
-val response = session.sendAndWait(MessageOptions(
-    prompt = "Research how authentication works in this codebase"
-))
-```
-
-</details>
-
-<details>
-<summary><strong>C++</strong></summary>
-
-```cpp
-session.on([](const SessionEvent& event) {
-    if (auto* d = std::get_if<SubagentStartedData>(&event.data)) {
-        std::cout << " Sub-agent started: " << d->agentDisplayName << "\n";
-        std::cout << "  Description: " << d->agentDescription << "\n";
-    } else if (auto* d = std::get_if<SubagentCompletedData>(&event.data)) {
-        std::cout << " Sub-agent completed: " << d->agentDisplayName << "\n";
-    } else if (auto* d = std::get_if<SubagentFailedData>(&event.data)) {
-        std::cout << " Sub-agent failed: " << d->agentDisplayName << "\n";
-        std::cout << "  Error: " << d->error << "\n";
-    } else if (auto* d = std::get_if<SubagentSelectedData>(&event.data)) {
-        std::cout << " Agent selected: " << d->agentDisplayName << "\n";
-    }
-});
-
-auto response = session.sendAndWait({
-    .prompt = "Research how authentication works in this codebase",
-});
-```
-
-</details>
-
-## Building an Agent Tree UI
+## Building an agent tree UI
 
 Sub-agent events include `toolCallId` fields that let you reconstruct the execution tree. Here's a pattern for tracking agent activity:
 
@@ -1121,6 +650,9 @@ interface AgentNode {
 }
 
 const agentTree = new Map<string, AgentNode>();
+
+// Your application's UI rendering function
+declare function renderAgentTree(tree: Map<string, AgentNode>): void;
 
 session.on((event) => {
     if (event.type === "subagent.started") {
@@ -1155,51 +687,54 @@ session.on((event) => {
 });
 ```
 
-## Scoping Tools per Agent
+## Scoping tools per agent
 
 Use the `tools` property to restrict which tools an agent can access. This is essential for security and for keeping agents focused:
 
 ```typescript
 const session = await client.createSession({
-    customAgents: [
-        {
-            name: "reader",
-            description: "Read-only exploration of the codebase",
-            tools: ["grep", "glob", "view"],  // No write access
-            prompt: "You explore and analyze code. Never suggest modifications directly.",
-        },
-        {
-            name: "writer",
-            description: "Makes code changes",
-            tools: ["view", "edit", "bash"],   // Write access
-            prompt: "You make precise code changes as instructed.",
-        },
-        {
-            name: "unrestricted",
-            description: "Full access agent for complex tasks",
-            tools: null,                        // All tools available
-            prompt: "You handle complex multi-step tasks using any available tools.",
-        },
-    ],
+    agents: {
+        definitions: [
+            {
+                name: "reader",
+                description: "Read-only exploration of the codebase",
+                tools: ["grep", "glob", "view"], // No write access
+                prompt: "You explore and analyze code. Never suggest modifications directly.",
+            },
+            {
+                name: "writer",
+                description: "Makes code changes",
+                tools: ["view", "edit", "bash"], // Write access
+                prompt: "You make precise code changes as instructed.",
+            },
+            {
+                name: "unrestricted",
+                description: "Full access agent for complex tasks",
+                tools: null, // All tools available
+                prompt: "You handle complex multi-step tasks using any available tools.",
+            },
+        ],
+    },
 });
 ```
 
-> **Note:** When `tools` is `null` or omitted, the agent inherits access to all tools configured on the session. Use explicit tool lists to enforce the principle of least privilege.
+> [!NOTE]
+> When `tools` is `null` or omitted, the agent inherits access to all tools configured on the session. Use explicit tool lists to enforce the principle of least privilege.
 
-## Agent-Exclusive Tools
+## Agent-exclusive tools
 
-Use the `defaultAgent` property on the session configuration to hide specific tools from the default agent (the built-in agent that handles turns when no custom agent is selected). This forces the main agent to delegate to sub-agents when those tools' capabilities are needed, keeping the main agent's context clean.
+Use the `agents.default` property on the session configuration to hide specific tools from the default agent (the built-in agent that handles turns when no custom agent is selected). This forces the main agent to delegate to sub-agents when those tools' capabilities are needed, keeping the main agent's context clean.
 
 This is useful when:
-- Certain tools generate large amounts of context that would overwhelm the main agent
-- You want the main agent to act as an orchestrator, delegating heavy work to specialized sub-agents
-- You need strict separation between orchestration and execution
+* Certain tools generate large amounts of context that would overwhelm the main agent
+* You want the main agent to act as an orchestrator, delegating heavy work to specialized sub-agents
+* You need strict separation between orchestration and execution
 
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
 ```typescript
-import { CopilotClient, defineTool, approveAll } from "@github/copilot-sdk";
+import { CopilotClient, defineTool, approveAll } from "copilot-sdk-supercharged";
 import { z } from "zod";
 
 const heavyContextTool = defineTool("analyze-codebase", {
@@ -1212,18 +747,22 @@ const heavyContextTool = defineTool("analyze-codebase", {
 });
 
 const session = await client.createSession({
-    tools: [heavyContextTool],
-    defaultAgent: {
-        excludedTools: ["analyze-codebase"],
+    tools: {
+        definitions: [heavyContextTool],
     },
-    customAgents: [
-        {
-            name: "researcher",
-            description: "Deep codebase analysis agent with access to heavy-context tools",
-            tools: ["analyze-codebase"],
-            prompt: "You perform thorough codebase analysis using the analyze-codebase tool.",
+    agents: {
+        default: {
+            excludedTools: ["analyze-codebase"],
         },
-    ],
+        definitions: [
+            {
+                name: "researcher",
+                description: "Deep codebase analysis agent with access to heavy-context tools",
+                tools: ["analyze-codebase"],
+                prompt: "You perform thorough codebase analysis using the analyze-codebase tool.",
+            },
+        ],
+    },
 });
 ```
 
@@ -1234,28 +773,32 @@ const session = await client.createSession({
 
 ```python
 from copilot import CopilotClient
-from copilot.tools import Tool
+from copilot.session import PermissionHandler
+from copilot.tools import Tool, ToolHandler
 
-heavy_tool = Tool(
-    name="analyze-codebase",
-    description="Performs deep analysis of the codebase",
-    handler=analyze_handler,
-    parameters={"type": "object", "properties": {"query": {"type": "string"}}},
-)
+async def create_research_session(client: CopilotClient, analyze_handler: ToolHandler):
+    heavy_tool = Tool(
+        name="analyze-codebase",
+        description="Performs deep analysis of the codebase",
+        handler=analyze_handler,
+        parameters={"type": "object", "properties": {"query": {"type": "string"}}},
+    )
 
-session = await client.create_session(
-    tools=[heavy_tool],
-    default_agent={"excluded_tools": ["analyze-codebase"]},
-    custom_agents=[
-        {
-            "name": "researcher",
-            "description": "Deep codebase analysis agent",
-            "tools": ["analyze-codebase"],
-            "prompt": "You perform thorough codebase analysis.",
+    return await client.create_session(
+        tools={"definitions": [heavy_tool]},
+        agents={
+            "default": {"excluded_tools": ["analyze-codebase"]},
+            "definitions": [
+                {
+                    "name": "researcher",
+                    "description": "Deep codebase analysis agent",
+                    "tools": ["analyze-codebase"],
+                    "prompt": "You perform thorough codebase analysis.",
+                },
+            ],
         },
-    ],
-    on_permission_request=approve_all,
-)
+        permissions={"on_request": PermissionHandler.approve_all},
+    )
 ```
 
 </details>
@@ -1263,120 +806,137 @@ session = await client.create_session(
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: skip -->
 ```go
-session, err := client.CreateSession(ctx, &copilot.SessionConfig{
-    Tools: []copilot.Tool{heavyTool},
-    DefaultAgent: &copilot.DefaultAgentConfig{
-        ExcludedTools: []string{"analyze-codebase"},
-    },
-    CustomAgents: []copilot.CustomAgentConfig{
-        {
-            Name:        "researcher",
-            Description: "Deep codebase analysis agent",
-            Tools:       []string{"analyze-codebase"},
-            Prompt:      "You perform thorough codebase analysis.",
-        },
-    },
+session, err := client.CreateSession(ctx, &copilot.CreateSessionOptions{
+	Tools: copilot.SessionToolOptions{
+		Definitions: []copilot.Tool{heavyTool},
+	},
+	Agents: copilot.SessionAgentOptions{
+		Default: &copilot.DefaultAgentConfig{
+			ExcludedTools: []string{"analyze-codebase"},
+		},
+		Definitions: []copilot.CustomAgentConfig{
+			{
+				Name:        "researcher",
+				Description: "Deep codebase analysis agent",
+				Tools:       []string{"analyze-codebase"},
+				Prompt:      "You perform thorough codebase analysis.",
+			},
+		},
+	},
 })
+
 ```
 
 </details>
 
 <details>
-<summary><strong>C# / .NET</strong></summary>
+<summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: skip -->
 ```csharp
-var session = await client.CreateSessionAsync(new SessionConfig
+var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
-    Tools = [analyzeCodebaseTool],
-    DefaultAgent = new DefaultAgentConfig
+    Tools = new SessionToolOptions
     {
-        ExcludedTools = ["analyze-codebase"],
+        Definitions = [analyzeCodebaseTool]
     },
-    CustomAgents =
-    [
-        new CustomAgentConfig
+    Agents = new SessionAgentOptions
+    {
+        Default = new DefaultAgentConfig
+        {
+            ExcludedTools = ["analyze-codebase"],
+        },
+        Definitions = [new CustomAgentConfig
         {
             Name = "researcher",
             Description = "Deep codebase analysis agent",
             Tools = ["analyze-codebase"],
             Prompt = "You perform thorough codebase analysis.",
-        },
-    ],
+        }, ]
+    }
 });
 ```
 
 </details>
 
-### How It Works
+### How it works
 
-Tools listed in `defaultAgent.excludedTools`:
+Tools listed in `agents.default.excludedTools`:
 
-1. **Are registered** — their handlers are available for execution
-2. **Are hidden** from the main agent's tool list — the LLM won't see or call them directly
-3. **Remain available** to any custom sub-agent that includes them in its `tools` array
+1. **Are registered**: their handlers are available for execution
+1. **Are hidden** from the main agent's tool list: the LLM won't see or call them directly
+1. **Remain available** to any custom sub-agent that includes them in its `tools` array
 
-### Interaction with Other Tool Filters
+### Interaction with other tool filters
 
-`defaultAgent.excludedTools` is orthogonal to the session-level `availableTools` and `excludedTools`:
+`agents.default.excludedTools` is orthogonal to the session-level `tools.availableTools` and `tools.excludedTools`:
 
 | Filter | Scope | Effect |
 |--------|-------|--------|
-| `availableTools` | Session-wide | Allowlist — only these tools exist for anyone |
-| `excludedTools` | Session-wide | Blocklist — these tools are blocked for everyone |
-| `defaultAgent.excludedTools` | Main agent only | These tools are hidden from the main agent but available to sub-agents |
+| `tools.availableTools` | Session-wide | Allowlist: only these tools exist for anyone |
+| `tools.excludedTools` | Session-wide | Blocklist: these tools are blocked for everyone |
+| `agents.default.excludedTools` | Main agent only | These tools are hidden from the main agent but available to sub-agents |
 
 Precedence:
-1. Session-level `availableTools`/`excludedTools` are applied first (globally)
-2. `defaultAgent.excludedTools` is applied on top, further restricting the main agent only
+1. Session-level `tools.availableTools`/`tools.excludedTools` are applied first (globally)
+1. `agents.default.excludedTools` is applied on top, further restricting the main agent only
 
-> **Note:** If a tool is in both `excludedTools` (session-level) and `defaultAgent.excludedTools`, the session-level exclusion takes precedence — the tool is unavailable to everyone.
+> [!NOTE]
+> If a tool is in both `tools.excludedTools` (session-level) and `agents.default.excludedTools`, the session-level exclusion takes precedence, and the tool is unavailable to everyone.
 
-## Attaching MCP Servers to Agents
+## Attaching MCP servers to agents
 
 Each custom agent can have its own MCP (Model Context Protocol) servers, giving it access to specialized data sources:
 
 ```typescript
 const session = await client.createSession({
-    customAgents: [
-        {
-            name: "db-analyst",
-            description: "Analyzes database schemas and queries",
-            prompt: "You are a database expert. Use the database MCP server to analyze schemas.",
-            mcpServers: {
-                "database": {
-                    command: "npx",
-                    args: ["-y", "@modelcontextprotocol/server-postgres", "postgresql://localhost/mydb"],
+    agents: {
+        definitions: [
+            {
+                name: "db-analyst",
+                description: "Analyzes database schemas and queries",
+                prompt: "You are a database expert. Use the database MCP server to analyze schemas.",
+                mcpServers: {
+                    database: {
+                        command: "npx",
+                        args: [
+                            "-y",
+                            "@modelcontextprotocol/server-postgres",
+                            "postgresql://localhost/mydb",
+                        ],
+                    },
                 },
             },
-        },
-    ],
+        ],
+    },
 });
 ```
 
-## Patterns & Best Practices
+## Patterns and best practices
 
 ### Pair a researcher with an editor
 
 A common pattern is to define a read-only researcher agent and a write-capable editor agent. The runtime delegates exploration tasks to the researcher and modification tasks to the editor:
 
 ```typescript
-customAgents: [
-    {
-        name: "researcher",
-        description: "Analyzes code structure, finds patterns, and answers questions",
-        tools: ["grep", "glob", "view"],
-        prompt: "You are a code analyst. Thoroughly explore the codebase to answer questions.",
+const session = await client.createSession({
+    agents: {
+        definitions: [
+            {
+                name: "researcher",
+                description: "Analyzes code structure, finds patterns, and answers questions",
+                tools: ["grep", "glob", "view"],
+                prompt: "You are a code analyst. Thoroughly explore the codebase to answer questions.",
+            },
+            {
+                name: "implementer",
+                description: "Implements code changes based on analysis",
+                tools: ["view", "edit", "bash"],
+                prompt: "You make minimal, targeted code changes. Always verify changes compile.",
+            },
+        ],
     },
-    {
-        name: "implementer",
-        description: "Implements code changes based on analysis",
-        tools: ["view", "edit", "bash"],
-        prompt: "You make minimal, targeted code changes. Always verify changes compile.",
-    },
-]
+});
 ```
 
 ### Keep agent descriptions specific
@@ -1384,10 +944,10 @@ customAgents: [
 The runtime uses the `description` to match user intent. Vague descriptions lead to poor delegation:
 
 ```typescript
-//  Too vague — runtime can't distinguish from other agents
+// Too vague: runtime can't distinguish from other agents
 { description: "Helps with code" }
 
-//  Specific — runtime knows when to delegate
+// Specific: runtime knows when to delegate
 { description: "Analyzes Python test coverage and identifies untested code paths" }
 ```
 
@@ -1398,7 +958,7 @@ Sub-agents can fail. Always listen for `subagent.failed` events and handle them 
 ```typescript
 session.on((event) => {
     if (event.type === "subagent.failed") {
-        logger.error(`Agent ${event.data.agentName} failed: ${event.data.error}`);
+        console.error(`Agent ${event.data.agentName} failed: ${event.data.error}`);
         // Show error in UI, retry, or fall back to parent agent
     }
 });

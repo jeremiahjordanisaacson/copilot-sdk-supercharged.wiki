@@ -12,15 +12,6 @@ The `onErrorOccurred` hook is called when errors occur during session execution.
 <details open>
 <summary><strong>Node.js / TypeScript</strong></summary>
 
-<!-- docs-validate: hidden -->
-```ts
-import type { ErrorOccurredHookInput, HookInvocation, ErrorOccurredHookOutput } from "@github/copilot-sdk";
-type ErrorOccurredHandler = (
-  input: ErrorOccurredHookInput,
-  invocation: HookInvocation
-) => Promise<ErrorOccurredHookOutput | null | undefined>;
-```
-<!-- /docs-validate: hidden -->
 ```typescript
 type ErrorOccurredHandler = (
   input: ErrorOccurredHookInput,
@@ -33,17 +24,6 @@ type ErrorOccurredHandler = (
 <details>
 <summary><strong>Python</strong></summary>
 
-<!-- docs-validate: hidden -->
-```python
-from copilot.session import ErrorOccurredHookInput, ErrorOccurredHookOutput
-from typing import Callable, Awaitable
-
-ErrorOccurredHandler = Callable[
-    [ErrorOccurredHookInput, dict[str, str]],
-    Awaitable[ErrorOccurredHookOutput | None]
-]
-```
-<!-- /docs-validate: hidden -->
 ```python
 ErrorOccurredHandler = Callable[
     [ErrorOccurredHookInput, dict[str, str]],
@@ -56,20 +36,6 @@ ErrorOccurredHandler = Callable[
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
-```go
-package main
-
-import copilot "github.com/github/copilot-sdk/go"
-
-type ErrorOccurredHandler func(
-    input copilot.ErrorOccurredHookInput,
-    invocation copilot.HookInvocation,
-) (*copilot.ErrorOccurredHookOutput, error)
-
-func main() {}
-```
-<!-- /docs-validate: hidden -->
 ```go
 type ErrorOccurredHandler func(
     input ErrorOccurredHookInput,
@@ -82,15 +48,6 @@ type ErrorOccurredHandler func(
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
-```csharp
-using GitHub.Copilot.SDK;
-
-public delegate Task<ErrorOccurredHookOutput?> ErrorOccurredHandler(
-    ErrorOccurredHookInput input,
-    HookInvocation invocation);
-```
-<!-- /docs-validate: hidden -->
 ```csharp
 public delegate Task<ErrorOccurredHookOutput?> ErrorOccurredHandler(
     ErrorOccurredHookInput input,
@@ -103,15 +60,12 @@ public delegate Task<ErrorOccurredHookOutput?> ErrorOccurredHandler(
 <summary><strong>Java</strong></summary>
 
 ```java
-// Note: Java SDK does not have an onErrorOccurred hook.
-// Use EventErrorPolicy and EventErrorHandler instead:
-//
-// session.setEventErrorPolicy(EventErrorPolicy.SUPPRESS_AND_LOG_ERRORS);
-// session.setEventErrorHandler((event, ex) -> {
-//     System.err.println("Error in " + event.getType() + ": " + ex.getMessage());
-// });
-//
-// See the "Basic Error Logging" example below for a complete snippet.
+// Pass a SessionHooks.HookHandler to new SessionHooks().onErrorOccurred(...).
+// Input and output are JSON-shaped maps; return null for default error handling.
+@FunctionalInterface
+public interface HookHandler {
+    Map<String, Object> handle(Map<String, Object> input, String sessionId) throws Exception;
+}
 ```
 
 </details>
@@ -120,10 +74,18 @@ public delegate Task<ErrorOccurredHookOutput?> ErrorOccurredHandler(
 <summary><strong>Rust</strong></summary>
 
 ```rust
-type ErrorOccurredHandler = Box<dyn Fn(
-    ErrorOccurredHookInput,
-    HookInvocation,
-) -> Pin<Box<dyn Future<Output = Option<ErrorOccurredHookOutput>>>> + Send + Sync>;
+// One callback handles every hook type. Set `hooks: Some(true)` on SessionConfig and
+// register the callback with session.register_hooks_handler(...). It receives
+// (hook_type, input, session_id) and returns Ok(None) for default handling.
+pub type HooksHandlerFn = Arc<
+    dyn Fn(
+            String,
+            Value,
+            String,
+        ) -> Pin<Box<dyn Future<Output = Result<Option<Value>, CopilotError>> + Send>>
+        + Send
+        + Sync,
+>;
 ```
 
 </details>
@@ -132,8 +94,8 @@ type ErrorOccurredHandler = Box<dyn Fn(
 <summary><strong>Ruby</strong></summary>
 
 ```ruby
-# on_error_occurred receives input hash and invocation hash,
-# returns an ErrorOccurredHookOutput hash or nil.
+# on_error_occurred receives the input hash (string keys) and { session_id: },
+# and returns an output hash or nil.
 on_error_occurred = ->(input, invocation) { nil }
 ```
 
@@ -156,10 +118,9 @@ $onErrorOccurred = function (array $input, array $invocation): ?array {
 <summary><strong>Swift</strong></summary>
 
 ```swift
-typealias ErrorOccurredHandler = (
-    ErrorOccurredHookInput,
-    HookInvocation
-) async throws -> ErrorOccurredHookOutput?
+// The second argument is the session ID.
+public typealias ErrorOccurredHandler = @Sendable (ErrorOccurredHookInput, String) async throws
+    -> ErrorOccurredHookOutput?
 ```
 
 </details>
@@ -168,10 +129,8 @@ typealias ErrorOccurredHandler = (
 <summary><strong>Kotlin</strong></summary>
 
 ```kotlin
-typealias ErrorOccurredHandler = suspend (
-    input: ErrorOccurredHookInput,
-    invocation: HookInvocation
-) -> ErrorOccurredHookOutput?
+// Every hook uses HookHandler: input and output are maps; return null for default handling.
+typealias HookHandler = suspend (input: Map<String, Any?>, sessionId: String) -> Map<String, Any?>?
 ```
 
 </details>
@@ -180,11 +139,8 @@ typealias ErrorOccurredHandler = suspend (
 <summary><strong>C++</strong></summary>
 
 ```cpp
-using ErrorOccurredHandler = std::function<
-    std::optional<ErrorOccurredHookOutput>(
-        const ErrorOccurredHookInput& input,
-        const HookInvocation& invocation
-    )>;
+using ErrorOccurredHandler = std::function<std::optional<ErrorOccurredHookOutput>(
+    const ErrorOccurredHookInput& input, const std::string& sessionId)>;
 ```
 
 </details>
@@ -195,8 +151,8 @@ using ErrorOccurredHandler = std::function<
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `timestamp` | number | Unix timestamp when the error occurred |
-| `cwd` | string | Current working directory |
+| `timestamp` | SDK timestamp type | When the error occurred |
+| `workingDirectory` | string | Current working directory |
 | `error` | string | Error message |
 | `errorContext` | string | Where the error occurred: `"model_call"`, `"tool_execution"`, `"system"`, or `"user_input"` |
 | `recoverable` | boolean | Whether the error can potentially be recovered from |
@@ -221,14 +177,16 @@ Return `null` or `undefined` to use default error handling. Otherwise, return an
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input, invocation) => {
-      console.error(`[${invocation.sessionId}] Error: ${input.error}`);
-      console.error(`  Context: ${input.errorContext}`);
-      console.error(`  Recoverable: ${input.recoverable}`);
-      return null;
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input, invocation) => {
+                console.error(`[${invocation.sessionId}] Error: ${input.error}`);
+                console.error(`  Context: ${input.errorContext}`);
+                console.error(`  Recoverable: ${input.recoverable}`);
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
@@ -238,7 +196,10 @@ const session = await client.createSession({
 <summary><strong>Python</strong></summary>
 
 ```python
+from copilot import CopilotClient
 from copilot.session import PermissionHandler
+
+client = CopilotClient(mode="coding-agent")
 
 async def on_error_occurred(input_data, invocation):
     print(f"[{invocation['session_id']}] Error: {input_data['error']}")
@@ -246,7 +207,10 @@ async def on_error_occurred(input_data, invocation):
     print(f"  Recoverable: {input_data['recoverable']}")
     return None
 
-session = await client.create_session(on_permission_request=PermissionHandler.approve_all, hooks={"on_error_occurred": on_error_occurred})
+session = await client.create_session(
+    permissions={"on_request": PermissionHandler.approve_all},
+    hooks={"handlers": {"on_error_occurred": on_error_occurred}},
+)
 ```
 
 </details>
@@ -254,21 +218,10 @@ session = await client.create_session(on_permission_request=PermissionHandler.ap
 <details>
 <summary><strong>Go</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```go
-package main
-
-import (
-	"context"
-	"fmt"
-	copilot "github.com/github/copilot-sdk/go"
-)
-
-func main() {
-	client := copilot.NewClient(nil)
-	session, _ := client.CreateSession(context.Background(), &copilot.SessionConfig{
-		OnPermissionRequest: copilot.PermissionHandler.ApproveAll,
-		Hooks: &copilot.SessionHooks{
+session, _ := client.CreateSession(context.Background(), &copilot.CreateSessionOptions{
+	Hooks: copilot.SessionHookOptions{
+		Handlers: &copilot.SessionHooks{
 			OnErrorOccurred: func(input copilot.ErrorOccurredHookInput, inv copilot.HookInvocation) (*copilot.ErrorOccurredHookOutput, error) {
 				fmt.Printf("[%s] Error: %s\n", inv.SessionID, input.Error)
 				fmt.Printf("  Context: %s\n", input.ErrorContext)
@@ -276,22 +229,9 @@ func main() {
 				return nil, nil
 			},
 		},
-	})
-	_ = session
-}
-```
-<!-- /docs-validate: hidden -->
-```go
-session, _ := client.CreateSession(context.Background(), &copilot.SessionConfig{
-    Hooks: &copilot.SessionHooks{
-        OnErrorOccurred: func(input copilot.ErrorOccurredHookInput, inv copilot.HookInvocation) (*copilot.ErrorOccurredHookOutput, error) {
-            fmt.Printf("[%s] Error: %s\n", inv.SessionID, input.Error)
-            fmt.Printf("  Context: %s\n", input.ErrorContext)
-            fmt.Printf("  Recoverable: %v\n", input.Recoverable)
-            return nil, nil
-        },
-    },
+	},
 })
+
 ```
 
 </details>
@@ -299,45 +239,22 @@ session, _ := client.CreateSession(context.Background(), &copilot.SessionConfig{
 <details>
 <summary><strong>.NET</strong></summary>
 
-<!-- docs-validate: hidden -->
 ```csharp
-using GitHub.Copilot.SDK;
-
-public static class ErrorHandlingExample
+var session = await client.CreateSessionAsync(new CreateSessionOptions
 {
-    public static async Task Main()
+    Hooks = new SessionHookOptions
     {
-        await using var client = new CopilotClient();
-        var session = await client.CreateSessionAsync(new SessionConfig
+        Handlers = new SessionHooks
         {
-            Hooks = new SessionHooks
+            OnErrorOccurred = (input, invocation) =>
             {
-                OnErrorOccurred = (input, invocation) =>
-                {
-                    Console.Error.WriteLine($"[{invocation.SessionId}] Error: {input.Error}");
-                    Console.Error.WriteLine($"  Context: {input.ErrorContext}");
-                    Console.Error.WriteLine($"  Recoverable: {input.Recoverable}");
-                    return Task.FromResult<ErrorOccurredHookOutput?>(null);
-                },
+                Console.Error.WriteLine($"[{invocation.SessionId}] Error: {input.Error}");
+                Console.Error.WriteLine($"  Context: {input.ErrorContext}");
+                Console.Error.WriteLine($"  Recoverable: {input.Recoverable}");
+                return Task.FromResult<ErrorOccurredHookOutput?>(null);
             },
-        });
+        }
     }
-}
-```
-<!-- /docs-validate: hidden -->
-```csharp
-var session = await client.CreateSessionAsync(new SessionConfig
-{
-    Hooks = new SessionHooks
-    {
-        OnErrorOccurred = (input, invocation) =>
-        {
-            Console.Error.WriteLine($"[{invocation.SessionId}] Error: {input.Error}");
-            Console.Error.WriteLine($"  Context: {input.ErrorContext}");
-            Console.Error.WriteLine($"  Recoverable: {input.Recoverable}");
-            return Task.FromResult<ErrorOccurredHookOutput?>(null);
-        },
-    },
 });
 ```
 
@@ -347,22 +264,17 @@ var session = await client.CreateSessionAsync(new SessionConfig
 <summary><strong>Java</strong></summary>
 
 ```java
-import com.github.copilot.sdk.*;
-import com.github.copilot.sdk.json.*;
+import com.github.copilot.*;
 
-// Note: Java SDK does not have an onErrorOccurred hook.
-// Use EventErrorPolicy and EventErrorHandler instead:
+SessionHooks hooks = new SessionHooks()
+        .onErrorOccurred((input, sessionId) -> {
+            System.err.println("[" + sessionId + "] Error: " + input.get("error"));
+            System.err.println("  Context: " + input.get("errorContext"));
+            System.err.println("  Recoverable: " + input.get("recoverable"));
+            return null;
+        });
 
-var session = client.createSession(
-    new SessionConfig()
-        .setOnPermissionRequest(PermissionHandler.APPROVE_ALL)
-).get();
-
-session.setEventErrorPolicy(EventErrorPolicy.SUPPRESS_AND_LOG_ERRORS);
-session.setEventErrorHandler((event, ex) -> {
-    System.err.println("[" + session.getSessionId() + "] Error: " + ex.getMessage());
-    System.err.println("  Event: " + event.getType());
-});
+CopilotSession session = client.createSession(new SessionConfig().hooks(hooks));
 ```
 
 </details>
@@ -371,20 +283,28 @@ session.setEventErrorHandler((event, ex) -> {
 <summary><strong>Rust</strong></summary>
 
 ```rust
-let session = client.create_session(&SessionConfig {
-    hooks: Some(SessionHooks {
-        on_error_occurred: Some(Box::new(|input, invocation| {
-            Box::pin(async move {
-                eprintln!("[{}] Error: {}", invocation.session_id, input.error);
-                eprintln!("  Context: {}", input.error_context);
-                eprintln!("  Recoverable: {}", input.recoverable);
-                None
-            })
-        })),
+use copilot_sdk::*;
+use std::sync::Arc;
+
+let session = client
+    .create_session(SessionConfig {
+        hooks: Some(true),
         ..Default::default()
-    }),
-    ..Default::default()
-}).await?;
+    })
+    .await?;
+
+session
+    .register_hooks_handler(Arc::new(|hook_type, input, session_id| {
+        Box::pin(async move {
+            if hook_type == hook_types::ERROR_OCCURRED {
+                eprintln!("[{}] Error: {}", session_id, input["error"]);
+                eprintln!("  Context: {}", input["errorContext"]);
+                eprintln!("  Recoverable: {}", input["recoverable"]);
+            }
+            Ok(None)
+        })
+    }))
+    .await;
 ```
 
 </details>
@@ -393,17 +313,16 @@ let session = client.create_session(&SessionConfig {
 <summary><strong>Ruby</strong></summary>
 
 ```ruby
-session = client.create_session(
-  on_permission_request: ->(_req, _inv) { { kind: "approved" } },
-  hooks: {
-    on_error_occurred: ->(input, invocation) {
-      warn "[#{invocation[:session_id]}] Error: #{input[:error]}"
-      warn "  Context: #{input[:errorContext]}"
-      warn "  Recoverable: #{input[:recoverable]}"
-      nil
-    }
+hooks = Copilot::SessionHooks.new(
+  on_error_occurred: ->(input, invocation) {
+    warn "[#{invocation[:session_id]}] Error: #{input['error']}"
+    warn "  Context: #{input['errorContext']}"
+    warn "  Recoverable: #{input['recoverable']}"
+    nil
   }
 )
+
+session = client.create_session(hooks: hooks)
 ```
 
 </details>
@@ -412,16 +331,19 @@ session = client.create_session(
 <summary><strong>PHP</strong></summary>
 
 ```php
-$session = $client->createSession([
-    'hooks' => [
-        'onErrorOccurred' => function (array $input, array $invocation): ?array {
+use GitHub\Copilot\SessionConfig;
+use GitHub\Copilot\SessionHooks;
+
+$session = $client->createSession(new SessionConfig(
+    hooks: new SessionHooks(
+        onErrorOccurred: function (array $input, array $invocation): ?array {
             fwrite(STDERR, "[{$invocation['sessionId']}] Error: {$input['error']}\n");
             fwrite(STDERR, "  Context: {$input['errorContext']}\n");
-            fwrite(STDERR, "  Recoverable: {$input['recoverable']}\n");
+            fwrite(STDERR, "  Recoverable: " . var_export($input['recoverable'], true) . "\n");
             return null;
         },
-    ],
-]);
+    ),
+));
 ```
 
 </details>
@@ -430,12 +352,12 @@ $session = $client->createSession([
 <summary><strong>Swift</strong></summary>
 
 ```swift
-let session = try await client.createSession(config: SessionConfig(
+let session = try await client.createSession(SessionConfig(
     hooks: SessionHooks(
-        onErrorOccurred: { input, invocation in
-            print("[\\(invocation.sessionId)] Error: \\(input.error)", to: &stderr)
-            print("  Context: \\(input.errorContext)", to: &stderr)
-            print("  Recoverable: \\(input.recoverable)", to: &stderr)
+        onErrorOccurred: { input, sessionId in
+            print("[\(sessionId)] Error: \(input.error)")
+            print("  Context: \(input.errorContext)")
+            print("  Recoverable: \(input.recoverable)")
             return nil
         }
     )
@@ -450,10 +372,10 @@ let session = try await client.createSession(config: SessionConfig(
 ```kotlin
 val session = client.createSession(SessionConfig(
     hooks = SessionHooks(
-        onErrorOccurred = { input, invocation ->
-            System.err.println("[${invocation.sessionId}] Error: ${input.error}")
-            System.err.println("  Context: ${input.errorContext}")
-            System.err.println("  Recoverable: ${input.recoverable}")
+        onErrorOccurred = { input, sessionId ->
+            System.err.println("[$sessionId] Error: ${input["error"]}")
+            System.err.println("  Context: ${input["errorContext"]}")
+            System.err.println("  Recoverable: ${input["recoverable"]}")
             null
         }
     )
@@ -466,18 +388,19 @@ val session = client.createSession(SessionConfig(
 <summary><strong>C++</strong></summary>
 
 ```cpp
-auto session = client.createSession({
-    .hooks = {
-        .onErrorOccurred = [](const ErrorOccurredHookInput& input,
-                              const HookInvocation& invocation)
-            -> std::optional<ErrorOccurredHookOutput> {
-            std::cerr << "[" << invocation.sessionId << "] Error: " << input.error << "\n";
-            std::cerr << "  Context: " << input.errorContext << "\n";
-            std::cerr << "  Recoverable: " << input.recoverable << "\n";
-            return std::nullopt;
-        },
-    },
-});
+copilot::SessionHooks hooks;
+hooks.onErrorOccurred = [](const copilot::ErrorOccurredHookInput& input,
+                           const std::string& sessionId)
+    -> std::optional<copilot::ErrorOccurredHookOutput> {
+    std::cerr << "[" << sessionId << "] Error: " << input.error << "\n";
+    std::cerr << "  Context: " << input.errorContext << "\n";
+    std::cerr << "  Recoverable: " << input.recoverable << "\n";
+    return std::nullopt;
+};
+
+copilot::SessionConfig config;
+config.hooks = hooks;
+auto session = client.createSession(config);
 ```
 
 </details>
@@ -488,23 +411,25 @@ auto session = client.createSession({
 import { captureException } from "@sentry/node"; // or your monitoring service
 
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input, invocation) => {
-      captureException(new Error(input.error), {
-        tags: {
-          sessionId: invocation.sessionId,
-          errorContext: input.errorContext,
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input, invocation) => {
+                captureException(new Error(input.error), {
+                    tags: {
+                        sessionId: invocation.sessionId,
+                        errorContext: input.errorContext,
+                    },
+                    extra: {
+                        error: input.error,
+                        recoverable: input.recoverable,
+                        cwd: input.workingDirectory,
+                    },
+                });
+
+                return null;
+            },
         },
-        extra: {
-          error: input.error,
-          recoverable: input.recoverable,
-          cwd: input.cwd,
-        },
-      });
-      
-      return null;
     },
-  },
 });
 ```
 
@@ -512,26 +437,28 @@ const session = await client.createSession({
 
 ```typescript
 const ERROR_MESSAGES: Record<string, string> = {
-  "model_call": "There was an issue communicating with the AI model. Please try again.",
-  "tool_execution": "A tool failed to execute. Please check your inputs and try again.",
-  "system": "A system error occurred. Please try again later.",
-  "user_input": "There was an issue with your input. Please check and try again.",
+    model_call: "There was an issue communicating with the AI model. Please try again.",
+    tool_execution: "A tool failed to execute. Please check your inputs and try again.",
+    system: "A system error occurred. Please try again later.",
+    user_input: "There was an issue with your input. Please check and try again.",
 };
 
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input) => {
-      const friendlyMessage = ERROR_MESSAGES[input.errorContext];
-      
-      if (friendlyMessage) {
-        return {
-          userNotification: friendlyMessage,
-        };
-      }
-      
-      return null;
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input) => {
+                const friendlyMessage = ERROR_MESSAGES[input.errorContext];
+
+                if (friendlyMessage) {
+                    return {
+                        userNotification: friendlyMessage,
+                    };
+                }
+
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
@@ -539,16 +466,18 @@ const session = await client.createSession({
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input) => {
-      // Suppress tool execution errors that are recoverable
-      if (input.errorContext === "tool_execution" && input.recoverable) {
-        console.log(`Suppressed recoverable error: ${input.error}`);
-        return { suppressOutput: true };
-      }
-      return null;
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input) => {
+                // Suppress tool execution errors that are recoverable
+                if (input.errorContext === "tool_execution" && input.recoverable) {
+                    console.log(`Suppressed recoverable error: ${input.error}`);
+                    return { suppressOutput: true };
+                }
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
@@ -556,30 +485,32 @@ const session = await client.createSession({
 
 ```typescript
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input) => {
-      if (input.errorContext === "tool_execution") {
-        return {
-          userNotification: `
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input) => {
+                if (input.errorContext === "tool_execution") {
+                    return {
+                        userNotification: `
 The tool failed. Here are some recovery suggestions:
 - Check if required dependencies are installed
 - Verify file paths are correct
 - Try a simpler approach
           `.trim(),
-        };
-      }
-      
-      if (input.errorContext === "model_call" && input.error.includes("rate")) {
-        return {
-          errorHandling: "retry",
-          retryCount: 3,
-          userNotification: "Rate limit hit. Retrying...",
-        };
-      }
-      
-      return null;
+                    };
+                }
+
+                if (input.errorContext === "model_call" && input.error.includes("rate")) {
+                    return {
+                        errorHandling: "retry",
+                        retryCount: 3,
+                        userNotification: "Rate limit hit. Retrying...",
+                    };
+                }
+
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
@@ -587,38 +518,40 @@ The tool failed. Here are some recovery suggestions:
 
 ```typescript
 interface ErrorStats {
-  count: number;
-  lastOccurred: number;
-  contexts: string[];
+    count: number;
+    lastOccurred: Date;
+    contexts: string[];
 }
 
 const errorStats = new Map<string, ErrorStats>();
 
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input, invocation) => {
-      const key = `${input.errorContext}:${input.error.substring(0, 50)}`;
-      
-      const existing = errorStats.get(key) || {
-        count: 0,
-        lastOccurred: 0,
-        contexts: [],
-      };
-      
-      existing.count++;
-      existing.lastOccurred = input.timestamp;
-      existing.contexts.push(invocation.sessionId);
-      
-      errorStats.set(key, existing);
-      
-      // Alert if error is recurring
-      if (existing.count >= 5) {
-        console.warn(`Recurring error detected: ${key} (${existing.count} times)`);
-      }
-      
-      return null;
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input, invocation) => {
+                const key = `${input.errorContext}:${input.error.substring(0, 50)}`;
+
+                const existing = errorStats.get(key) || {
+                    count: 0,
+                    lastOccurred: input.timestamp,
+                    contexts: [],
+                };
+
+                existing.count++;
+                existing.lastOccurred = input.timestamp;
+                existing.contexts.push(invocation.sessionId);
+
+                errorStats.set(key, existing);
+
+                // Alert if error is recurring
+                if (existing.count >= 5) {
+                    console.warn(`Recurring error detected: ${key} (${existing.count} times)`);
+                }
+
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
@@ -628,21 +561,23 @@ const session = await client.createSession({
 const CRITICAL_CONTEXTS = ["system", "model_call"];
 
 const session = await client.createSession({
-  hooks: {
-    onErrorOccurred: async (input, invocation) => {
-      if (CRITICAL_CONTEXTS.includes(input.errorContext) && !input.recoverable) {
-        await sendAlert({
-          level: "critical",
-          message: `Critical error in session ${invocation.sessionId}`,
-          error: input.error,
-          context: input.errorContext,
-          timestamp: new Date(input.timestamp).toISOString(),
-        });
-      }
-      
-      return null;
+    hooks: {
+        handlers: {
+            onErrorOccurred: async (input, invocation) => {
+                if (CRITICAL_CONTEXTS.includes(input.errorContext) && !input.recoverable) {
+                    await sendAlert({
+                        level: "critical",
+                        message: `Critical error in session ${invocation.sessionId}`,
+                        error: input.error,
+                        context: input.errorContext,
+                        timestamp: input.timestamp.toISOString(),
+                    });
+                }
+
+                return null;
+            },
+        },
     },
-  },
 });
 ```
 
@@ -652,37 +587,39 @@ const session = await client.createSession({
 const sessionContext = new Map<string, { lastTool?: string; lastPrompt?: string }>();
 
 const session = await client.createSession({
-  hooks: {
-    onPreToolUse: async (input, invocation) => {
-      const ctx = sessionContext.get(invocation.sessionId) || {};
-      ctx.lastTool = input.toolName;
-      sessionContext.set(invocation.sessionId, ctx);
-      return { permissionDecision: "allow" };
+    hooks: {
+        handlers: {
+            onPreToolUse: async (input, invocation) => {
+                const ctx = sessionContext.get(invocation.sessionId) || {};
+                ctx.lastTool = input.toolName;
+                sessionContext.set(invocation.sessionId, ctx);
+                return { permissionDecision: "allow" };
+            },
+
+            onUserPromptSubmitted: async (input, invocation) => {
+                const ctx = sessionContext.get(invocation.sessionId) || {};
+                ctx.lastPrompt = input.prompt.substring(0, 100);
+                sessionContext.set(invocation.sessionId, ctx);
+                return null;
+            },
+
+            onErrorOccurred: async (input, invocation) => {
+                const ctx = sessionContext.get(invocation.sessionId);
+
+                console.error(`Error in session ${invocation.sessionId}:`);
+                console.error(`  Error: ${input.error}`);
+                console.error(`  Context: ${input.errorContext}`);
+                if (ctx?.lastTool) {
+                    console.error(`  Last tool: ${ctx.lastTool}`);
+                }
+                if (ctx?.lastPrompt) {
+                    console.error(`  Last prompt: ${ctx.lastPrompt}...`);
+                }
+
+                return null;
+            },
+        },
     },
-    
-    onUserPromptSubmitted: async (input, invocation) => {
-      const ctx = sessionContext.get(invocation.sessionId) || {};
-      ctx.lastPrompt = input.prompt.substring(0, 100);
-      sessionContext.set(invocation.sessionId, ctx);
-      return null;
-    },
-    
-    onErrorOccurred: async (input, invocation) => {
-      const ctx = sessionContext.get(invocation.sessionId);
-      
-      console.error(`Error in session ${invocation.sessionId}:`);
-      console.error(`  Error: ${input.error}`);
-      console.error(`  Context: ${input.errorContext}`);
-      if (ctx?.lastTool) {
-        console.error(`  Last tool: ${ctx.lastTool}`);
-      }
-      if (ctx?.lastPrompt) {
-        console.error(`  Last prompt: ${ctx.lastPrompt}...`);
-      }
-      
-      return null;
-    },
-  },
 });
 ```
 
@@ -690,18 +627,18 @@ const session = await client.createSession({
 
 1. **Always log errors** - Even if you suppress them from users, keep logs for debugging.
 
-2. **Categorize errors** - Use `errorType` to handle different errors appropriately.
+1. **Categorize errors** - Use `errorContext` to handle different errors appropriately.
 
 3. **Don't swallow critical errors** - Only suppress errors you're certain are non-critical.
 
 4. **Keep hooks fast** - Error handling shouldn't slow down recovery.
 
-5. **Provide helpful context** - When errors occur, `additionalContext` can help the model recover.
+1. **Provide helpful context** - When a tool call fails, return `additionalContext` from an [`onPostToolUseFailure`](Hooks-Post-Tool-Use#failure-variant) hook to help the model recover.
 
 6. **Monitor error patterns** - Track recurring errors to identify systemic issues.
 
 ## See Also
 
-- [Hooks Overview](./index.md)
-- [Session Lifecycle Hooks](./session-lifecycle.md)
-- [Debugging Guide](../troubleshooting/debugging.md)
+- [Hooks Overview](Hooks)
+- [Session Lifecycle Hooks](Hooks-Session-Lifecycle)
+- [Debugging Guide](Debugging)

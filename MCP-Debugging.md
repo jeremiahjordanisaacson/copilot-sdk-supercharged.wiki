@@ -2,54 +2,54 @@
 
 This guide covers debugging techniques specific to MCP (Model Context Protocol) servers when using the Copilot SDK.
 
-## Table of Contents
+## Table of contents
 
-- [Quick Diagnostics](#quick-diagnostics)
-- [Testing MCP Servers Independently](#testing-mcp-servers-independently)
-- [Common Issues](#common-issues)
-- [Platform-Specific Issues](#platform-specific-issues)
-- [Advanced Debugging](#advanced-debugging)
+* [Quick Diagnostics](#quick-diagnostics)
+* [Testing MCP Servers Independently](#testing-mcp-servers-independently)
+* [Common Issues](#common-issues)
+* [Platform-Specific Issues](#platform-specific-issues)
+* [Advanced Debugging](#advanced-debugging)
 
----
-
-## Quick Diagnostics
+## Quick diagnostics
 
 ### Checklist
 
 Before diving deep, verify these basics:
 
-- [ ] MCP server executable exists and is runnable
-- [ ] Command path is correct (use absolute paths when in doubt)
-- [ ] Tools are enabled (`tools: ["*"]` or specific tool names)
-- [ ] Server implements MCP protocol correctly (responds to `initialize`)
-- [ ] No firewall/antivirus blocking the process (Windows)
+* [ ] MCP server executable exists and is runnable
+* [ ] Command path is correct (use absolute paths when in doubt)
+* [ ] Tools are not filtered out (`tools` omitted or `["*"]` exposes every tool; `[]` exposes none; a list exposes only the names in it)
+* [ ] Server implements MCP protocol correctly (responds to `initialize`)
+* [ ] No firewall/antivirus blocking the process (Windows)
 
-### Enable MCP Debug Logging
+### Enable MCP debug logging
 
-Add environment variables to your MCP server config:
+Add environment variables to your MCP server config. The samples on this page use the Node.js SDK's option names (`mcp.servers`); the other core SDKs use the same shape in their own casing. The 36 additional SDKs keep their own MCP server option, for example `mcpServers(...)` on Java's `SessionConfig` and `mcp_servers` on Rust's `SessionConfig`; see each SDK's README.
 
 ```typescript
-mcpServers: {
-  "my-server": {
-    type: "local",
-    command: "/path/to/server",
-    args: [],
-    env: {
-      MCP_DEBUG: "1",
-      DEBUG: "*",
-      NODE_DEBUG: "mcp",  // For Node.js MCP servers
+const session = await client.createSession({
+    mcp: {
+        servers: {
+            "my-server": {
+                type: "local",
+                command: "/path/to/server",
+                args: [],
+                env: {
+                    MCP_DEBUG: "1",
+                    DEBUG: "*",
+                    NODE_DEBUG: "mcp", // For Node.js MCP servers
+                },
+            },
+        },
     },
-  },
-}
+});
 ```
 
----
-
-## Testing MCP Servers Independently
+## Testing MCP servers independently
 
 Always test your MCP server outside the SDK first.
 
-### Manual Protocol Test
+### Manual protocol test
 
 Send an `initialize` request via stdin:
 
@@ -66,7 +66,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"your-server","version":"1.0"}}}
 ```
 
-### Test Tool Listing
+### Test tool listing
 
 After initialization, request the tools list:
 
@@ -79,7 +79,7 @@ echo '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | /path/to/you
 {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"my_tool","description":"Does something","inputSchema":{...}}]}}
 ```
 
-### Interactive Testing Script
+### Interactive testing script
 
 Create a test script to interactively debug your MCP server:
 
@@ -107,11 +107,9 @@ Usage:
 ./test-mcp.sh | /path/to/mcp-server
 ```
 
----
+## Common issues
 
-## Common Issues
-
-### Server Not Starting
+### Server not starting
 
 **Symptoms:** No tools appear, no errors in logs.
 
@@ -122,7 +120,7 @@ Usage:
 | Wrong command path | Use absolute path: `/usr/local/bin/server` |
 | Missing executable permission | Run `chmod +x /path/to/server` |
 | Missing dependencies | Check with `ldd` (Linux) or run manually |
-| Working directory issues | Set `cwd` in config |
+| Working directory issues | Set `workingDirectory` in config |
 
 **Debug by running manually:**
 ```bash
@@ -131,31 +129,35 @@ cd /expected/working/dir
 /path/to/command arg1 arg2
 ```
 
-### Server Starts But Tools Don't Appear
+### Server starts but tools don't appear
 
 **Symptoms:** Server process runs but no tools are available.
 
 **Causes & Solutions:**
 
-1. **Tools not enabled in config:**
+1. **Tools filtered out in config:**
    ```typescript
-   mcpServers: {
-     "server": {
-       // ...
-       tools: ["*"],  // Must be "*" or list of tool names
+   const session = await client.createSession({
+     mcp: {
+       servers: {
+         "server": {
+           command: "/path/to/server",
+           tools: ["*"],  // Every tool; omitting the field does the same. [] exposes none, a list only those names
+         },
+       },
      },
-   }
+   });
    ```
 
-2. **Server doesn't expose tools:**
-   - Test with `tools/list` request manually
-   - Check server implements `tools/list` method
+1. **Server doesn't expose tools:**
+   * Test with `tools/list` request manually
+   * Check server implements `tools/list` method
 
-3. **Initialization handshake fails:**
-   - Server must respond to `initialize` correctly
-   - Server must handle `notifications/initialized`
+1. **Initialization handshake fails:**
+   * Server must respond to `initialize` correctly
+   * Server must handle `notifications/initialized`
 
-### Tools Listed But Never Called
+### Tools listed but never called
 
 **Symptoms:** Tools appear in debug logs but model doesn't use them.
 
@@ -172,51 +174,55 @@ cd /expected/working/dir
    });
    ```
 
-2. **Tool description unclear:**
+1. **Tool description unclear:**
    ```typescript
    // Bad - model doesn't know when to use it
-   { name: "do_thing", description: "Does a thing" }
-   
+   const vague = { name: "do_thing", description: "Does a thing" };
+
    // Good - clear purpose
-   { name: "get_weather", description: "Get current weather conditions for a city. Returns temperature, humidity, and conditions." }
+   const clear = { name: "get_weather", description: "Get current weather conditions for a city. Returns temperature, humidity, and conditions." };
    ```
 
-3. **Tool schema issues:**
-   - Ensure `inputSchema` is valid JSON Schema
-   - Required fields must be in `required` array
+1. **Tool schema issues:**
+   * Ensure `inputSchema` is valid JSON Schema
+   * Required fields must be in `required` array
 
-### Timeout Errors
+### Timeout errors
 
-**Symptoms:** `MCP tool call timed out` errors.
+**Symptoms:** Tool calls fail with `McpError: MCP error -32001: Request timed out`.
 
 **Solutions:**
 
 1. **Increase timeout:**
    ```typescript
-   mcpServers: {
-     "slow-server": {
-       // ...
-       timeout: 300000,  // 5 minutes
+   const session = await client.createSession({
+     mcp: {
+       servers: {
+         "slow-server": {
+           command: "/path/to/server",
+           timeout: 300000,  // 5 minutes
+         },
+       },
      },
-   }
+   });
    ```
 
-2. **Optimize server performance:**
-   - Add progress logging to identify bottleneck
-   - Consider async operations
-   - Check for blocking I/O
+1. **Optimize server performance:**
+   * Add progress logging to identify bottleneck
+   * Consider async operations
+   * Check for blocking I/O
 
-3. **For long-running tools**, consider streaming responses if supported.
+1. **For long-running tools**, consider streaming responses if supported.
 
-### JSON-RPC Errors
+### JSON-RPC errors
 
 **Symptoms:** Parse errors, invalid request errors.
 
 **Common causes:**
 
 1. **Server writes to stdout incorrectly:**
-   - Debug output going to stdout instead of stderr
-   - Extra newlines or whitespace
+   * Debug output going to stdout instead of stderr
+   * Extra newlines or whitespace
    
    ```typescript
    // Wrong - pollutes stdout
@@ -226,94 +232,42 @@ cd /expected/working/dir
    console.error("Debug info");
    ```
 
-2. **Encoding issues:**
-   - Ensure UTF-8 encoding
-   - No BOM (Byte Order Mark)
+1. **Encoding issues:**
+   * Ensure UTF-8 encoding
+   * No BOM (Byte Order Mark)
 
-3. **Message framing:**
-   - Each message must be a complete JSON object
-   - Newline-delimited (one message per line)
+1. **Message framing:**
+   * Each message must be a complete JSON object
+   * Newline-delimited (one message per line)
 
----
-
-## Platform-Specific Issues
+## Platform-specific issues
 
 ### Windows
 
-#### .NET Console Apps / Tools
+#### .NET console apps / tools
 
-<!-- docs-validate: hidden -->
-```csharp
-using GitHub.Copilot.SDK;
-
-public static class McpDotnetConfigExample
-{
-    public static void Main()
-    {
-        var servers = new Dictionary<string, McpServerConfig>
-        {
-            ["my-dotnet-server"] = new McpStdioServerConfig
-            {
-                Command = @"C:\Tools\MyServer\MyServer.exe",
-                Args = new List<string>(),
-                Cwd = @"C:\Tools\MyServer",
-                Tools = new List<string> { "*" },
-            },
-            ["my-dotnet-tool"] = new McpStdioServerConfig
-            {
-                Command = "dotnet",
-                Args = new List<string> { @"C:\Tools\MyTool\MyTool.dll" },
-                Cwd = @"C:\Tools\MyTool",
-                Tools = new List<string> { "*" },
-            }
-        };
-    }
-}
-```
-<!-- /docs-validate: hidden -->
 ```csharp
 // Correct configuration for .NET exe
 ["my-dotnet-server"] = new McpStdioServerConfig
 {
     Command = @"C:\Tools\MyServer\MyServer.exe",  // Full path with .exe
     Args = new List<string>(),
-    Cwd = @"C:\Tools\MyServer",  // Set working directory
+    WorkingDirectory = @"C:\Tools\MyServer",  // Set working directory
     Tools = new List<string> { "*" },
-}
+},
 
 // For dotnet tool (DLL)
 ["my-dotnet-tool"] = new McpStdioServerConfig
 {
     Command = "dotnet",
     Args = new List<string> { @"C:\Tools\MyTool\MyTool.dll" },
-    Cwd = @"C:\Tools\MyTool",
+    WorkingDirectory = @"C:\Tools\MyTool",
     Tools = new List<string> { "*" },
 }
 ```
 
-#### NPX Commands
+#### npx commands
 
-<!-- docs-validate: hidden -->
-```csharp
-using GitHub.Copilot.SDK;
-
-public static class McpNpxConfigExample
-{
-    public static void Main()
-    {
-        var servers = new Dictionary<string, McpServerConfig>
-        {
-            ["filesystem"] = new McpStdioServerConfig
-            {
-                Command = "cmd",
-                Args = new List<string> { "/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\\allowed\\path" },
-                Tools = new List<string> { "*" },
-            }
-        };
-    }
-}
-```
-<!-- /docs-validate: hidden -->
 ```csharp
 // Windows needs cmd /c for npx
 ["filesystem"] = new McpStdioServerConfig
@@ -324,63 +278,54 @@ public static class McpNpxConfigExample
 }
 ```
 
-#### Path Issues
+#### Path issues
 
-- Use raw strings (`@"C:\path"`) or forward slashes (`"C:/path"`)
-- Avoid spaces in paths when possible
-- If spaces required, ensure proper quoting
+* Use raw strings (`@"C:\path"`) or forward slashes (`"C:/path"`)
+* Avoid spaces in paths when possible
+* If spaces required, ensure proper quoting
 
-#### Antivirus/Firewall
+#### Antivirus/firewall
 
 Windows Defender or other AV may block:
-- New executables
-- Processes communicating via stdin/stdout
+* New executables
+* Processes communicating via stdin/stdout
 
 **Solution:** Add exclusions for your MCP server executable.
 
 ### macOS
 
-#### Gatekeeper Blocking
+#### Gatekeeper blocking
 
 ```bash
-# If server is blocked
+# If the server is blocked
 xattr -d com.apple.quarantine /path/to/mcp-server
 ```
 
-#### Homebrew Paths
+#### Homebrew paths
 
-<!-- docs-validate: hidden -->
-```typescript
-import { MCPStdioServerConfig } from "@github/copilot-sdk";
-
-const mcpServers: Record<string, MCPStdioServerConfig> = {
-  "my-server": {
-    command: "/opt/homebrew/bin/node",
-    args: ["/path/to/server.js"],
-    tools: ["*"],
-  },
-};
-```
-<!-- /docs-validate: hidden -->
 ```typescript
 // GUI apps may not have /opt/homebrew in PATH
-mcpServers: {
-  "my-server": {
-    command: "/opt/homebrew/bin/node",  // Full path
-    args: ["/path/to/server.js"],
-  },
-}
+const session = await client.createSession({
+    mcp: {
+        servers: {
+            "my-server": {
+                command: "/opt/homebrew/bin/node", // Full path
+                args: ["/path/to/server.js"],
+            },
+        },
+    },
+});
 ```
 
 ### Linux
 
-#### Permission Issues
+#### Permission issues
 
 ```bash
 chmod +x /path/to/mcp-server
 ```
 
-#### Missing Shared Libraries
+#### Missing shared libraries
 
 ```bash
 # Check dependencies
@@ -391,11 +336,9 @@ apt install libfoo  # Debian/Ubuntu
 yum install libfoo  # RHEL/CentOS
 ```
 
----
+## Advanced debugging
 
-## Advanced Debugging
-
-### Capture All MCP Traffic
+### Capture all MCP traffic
 
 Create a wrapper script to log all communication:
 
@@ -403,7 +346,7 @@ Create a wrapper script to log all communication:
 #!/bin/bash
 # mcp-debug-wrapper.sh
 
-LOG="/tmp/mcp-debug-$(date +%s).log"
+LOG="./mcp-debug-$(date +%s).log"
 ACTUAL_SERVER="$1"
 shift
 
@@ -417,16 +360,21 @@ tee -a "$LOG" | "$ACTUAL_SERVER" "$@" 2>> "$LOG" | tee -a "$LOG"
 ```
 
 Use it:
+
 ```typescript
-mcpServers: {
-  "debug-server": {
-    command: "/path/to/mcp-debug-wrapper.sh",
-    args: ["/actual/server/path", "arg1", "arg2"],
-  },
-}
+const session = await client.createSession({
+    mcp: {
+        servers: {
+            "debug-server": {
+                command: "/path/to/mcp-debug-wrapper.sh",
+                args: ["/actual/server/path", "arg1", "arg2"],
+            },
+        },
+    },
+});
 ```
 
-### Inspect with MCP Inspector
+### Inspect with MCP inspector
 
 Use the official MCP Inspector tool:
 
@@ -435,11 +383,11 @@ npx @modelcontextprotocol/inspector /path/to/your/mcp-server
 ```
 
 This provides a web UI to:
-- Send test requests
-- View responses
-- Inspect tool schemas
+* Send test requests
+* View responses
+* Inspect tool schemas
 
-### Protocol Version Mismatches
+### Protocol version mismatches
 
 Check your server supports the protocol version the SDK uses:
 
@@ -450,23 +398,21 @@ Check your server supports the protocol version the SDK uses:
 
 If versions don't match, update your MCP server library.
 
----
-
-## Debugging Checklist
+## Debugging checklist
 
 When opening an issue or asking for help, collect:
 
-- [ ] SDK language and version
-- [ ] CLI version (`copilot --version`)
-- [ ] MCP server type (Node.js, Python, .NET, Go, etc.)
-- [ ] Full MCP server configuration (redact secrets)
-- [ ] Result of manual `initialize` test
-- [ ] Result of manual `tools/list` test  
-- [ ] Debug logs from SDK
-- [ ] Any error messages
+* [ ] SDK language and version
+* [ ] Runtime version (`version` from `client.getStatus()`)
+* [ ] MCP server type (Node.js, Python, .NET, Go, Rust, and more)
+* [ ] Full MCP server configuration (redact secrets)
+* [ ] Result of manual `initialize` test
+* [ ] Result of manual `tools/list` test
+* [ ] Debug logs from SDK
+* [ ] Any error messages
 
-## See Also
+## See also
 
-- [MCP Overview](../features/mcp.md) - Configuration and setup
-- [General Debugging Guide](./debugging.md) - SDK-wide debugging
-- [MCP Specification](https://modelcontextprotocol.io/) - Official protocol docs
+* [MCP Overview](MCP-Server-Integration) - Configuration and setup
+* [General Debugging Guide](Debugging) - SDK-wide debugging
+* [MCP Specification](https://modelcontextprotocol.io/) - Official protocol docs
